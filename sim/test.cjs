@@ -1,0 +1,18 @@
+const assert = require("node:assert/strict");
+const {route, score, clearance, world} = require("./warehouse.cjs");
+const near = (actual, target) => assert.ok(Math.abs(actual - target) < 1e-9, actual + " != " + target);
+near(clearance([5, 0, 1.5]).metres, 0.2);
+near(clearance([5, 0.1, 1.5]).metres, 0.1);
+near(clearance([5, 0.2, 1.5]).metres, 0);
+near(clearance([5, 0.3, 1.5]).metres, -0.1);
+near(clearance([0, 0, 0.4]).metres, 0);
+near(score(route("short")).minimum_upper_m, 0.2);
+near(score(route("wide")).minimum_upper_m, 1.1);
+near(score(route("wide")).length_m, 35.2);
+assert.ok(score([[2,1.4,1.5],[8,1.4,1.5]]).minimum_upper_m < 0);
+assert.throws(() => score([[0,0,0],[NaN,0,0]]));
+assert.throws(() => score([]));
+const sdf = world('<sdf><world name="default"></world></sdf>');
+assert.ok(sdf.includes('<world name="warehouse">'));
+assert.equal((sdf.match(/<collision /g) || []).length, 6);
+console.log("Warehouse geometry tests passed");
