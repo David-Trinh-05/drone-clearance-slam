@@ -30,7 +30,15 @@ class Truth:
     def receive(self, message):
         for pose in message.pose:
             if pose.name == self.model:
-                point = [pose.position.x, pose.position.y, pose.position.z]
+                # The merged X500 base_link is 0.24 m above the model frame.
+                # Rotate the offset with the vehicle before adding it in world ENU.
+                q = pose.orientation
+                height = 0.24
+                point = [
+                    pose.position.x + height * 2 * (q.x * q.z + q.w * q.y),
+                    pose.position.y + height * 2 * (q.y * q.z - q.w * q.x),
+                    pose.position.z + height * (1 - 2 * (q.x**2 + q.y**2)),
+                ]
                 with self.lock:
                     self.latest = (time.monotonic(), point)
                     if self.recording:
@@ -51,16 +59,33 @@ async def ready(stream, predicate):
     raise RuntimeError("Telemetry ended")
 
 
-async def reach(drone, truth, target):
+async def reach(drone, truth, target, settle_time=0):
     end = time.monotonic() + 90
+    inside_since = None
+    last_update = time.monotonic()
+    bias = [0.0, 0.0, 0.0]
     while time.monotonic() < end:
         error = [t - v for t, v in zip(target, truth.position())]
         distance = math.hypot(*error)
         if distance < 0.08:
-            await drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
-            return
-        gain = min(0.8, 0.55 / distance)
-        east, north, up = (gain * d for d in error)
+            if inside_since is None:
+                inside_since = time.monotonic()
+            if time.monotonic() - inside_since >= settle_time:
+                await drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
+                return
+        else:
+            inside_since = None
+        now = time.monotonic()
+        dt = min(now - last_update, 0.2)
+        last_update = now
+        for axis, delta in enumerate(error):
+            if abs(delta) < 0.35:
+                bias[axis] = max(-0.25, min(0.25, bias[axis] + 0.4 * delta * dt))
+        # Preserve altitude authority even with a distant horizontal waypoint.
+        planar_distance = math.hypot(error[0], error[1])
+        gain = min(1.2, 0.55 / max(planar_distance, 1e-6))
+        east, north = gain * error[0] + bias[0], gain * error[1] + bias[1]
+        up = max(-0.55, min(0.55, 1.2 * error[2] + bias[2]))
         await drone.offboard.set_velocity_ned(VelocityNedYaw(north, east, -up, 0))
         await asyncio.sleep(0.05)
     raise TimeoutError(f"Could not reach waypoint {target}")
@@ -80,7 +105,7 @@ async def fly(args, output):
     try:
         await drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
         await drone.offboard.start()
-        await reach(drone, truth, points[0])
+        await reach(drone, truth, points[0], settle_time=0.5)
         with truth.lock:
             truth.recording = True
             truth.trace.append(truth.latest[1])

@@ -1,0 +1,29 @@
+{
+  "samples": 1849,
+  "waypoints_reached": 3,
+  "length_m": 20.213710320264564,
+  "minimum_upper_m": 0.12399118366546047,
+  "minimum_lower_m": 0.11399118366546047,
+  "nearest": "south_rack",
+  "position_enu": [
+    4.622494446856769,
+    -0.07600881633453947,
+    1.4814561434566036
+  ],
+  "land_events": [
+    {
+      "time_us": 4356000,
+      "landed": true
+    },
+    {
+      "time_us": 10636000,
+      "landed": false
+    },
+    {
+      "time_us": 60436000,
+      "landed": true
+    }
+  ],
+  "px4_log_sha256": "b13435ba9cb877322718a5fc76f252d868252bf008c0aca4504a67f3fa37f20d",
+  "px4_revision": "85df8c2281c2466b30a121b22b0bf33dc69bcfe4"
+}
