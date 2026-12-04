@@ -1,9 +1,5 @@
 # Drone Clearance SLAM
 
-An indoor inspection drone has two ways to reach the same shelf. This project studies how uncertainty in LiDAR–inertial localization and mapping should change the clearance required to fly through the narrower aisle.
-
-**Implemented:** a Gazebo warehouse, a body-clearance scorer and two accepted PX4 SITL reference flights using simulated pose feedback. The planned sensor-driven stack, experiments and 12-week milestones are documented in the [research and engineering pipeline](docs/pipeline.md).
-
 ## Weeks 1–2 · Warehouse reference flight
 
 A quadrotor travels to an inspection waypoint and returns. Two routes share the same start, goal and altitude. The scorer and Gazebo world generator share the same rack and wall dimensions. All coordinates use Gazebo ENU in metres.
