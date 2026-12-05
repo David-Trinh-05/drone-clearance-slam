@@ -70,3 +70,72 @@ node sim/accept.cjs wide results/warehouse/wide-truth.json
 Tests used Ubuntu 24.04.4, Gazebo Sim 8.11.0, Python 3.12.3, MAVSDK 3.17.4 and Node 20.20.2. The existing PX4 SITL build came from a locally modified checkout at `85df8c2281c2466b30a121b22b0bf33dc69bcfe4` (executable SHA-256 `a5fff9ba081b70bd7f9fab01907497eb016eb47178d23239ac900a51dca0150c`). Gazebo model revision: `d754381a1cecdd7f17050acd72bf5bf1327bced6`.
 
 [PX4 Gazebo simulation and custom worlds](https://docs.px4.io/main/en/sim_gazebo_gz/index)
+
+## Weeks 3–4 · LiDAR–inertial odometry
+
+The FAST-LIO2 ROS 2 port consumes LiDAR scans and IMU measurements and publishes `camera_init → body` on `/Odometry`. The warehouse runner can follow its waypoints from this estimate while recording Gazebo poses for evaluation. PX4 SITL still provides low-level tracking of NED velocity setpoints.
+
+### Build and replay NTU VIRAL
+
+The tested stack uses Ubuntu 24.04, ROS 2 Jazzy, the Jazzy PCL and Gazebo bridge packages, and the FAST-LIO2 revision pinned by the setup script. The script needs `colcon`, `git`, `curl`, a C++ compiler and Python development headers.
+
+```sh
+source /opt/ros/jazzy/setup.bash
+bash odometry/build_fast_lio.sh ~/fast-lio-jazzy
+source ~/fast-lio-jazzy/install/setup.bash
+export ROS_DOMAIN_ID=81 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+
+python3 -m venv --system-site-packages ~/clearance-eval-venv
+source ~/clearance-eval-venv/bin/activate
+python -m pip install 'rosbags==0.11.11' scipy
+
+# Download and extract eee_03.zip from the dataset site linked below.
+rosbags-convert --src eee_03/eee_03.bag --dst eee_03_sensors \
+  --dst-storage mcap --dst-typestore ros2_jazzy \
+  --include-topic /os1_cloud_node1/points /imu/imu
+bash odometry/replay.sh eee_03_sensors replay_eee_03
+python odometry/evaluate.py eee_03/eee_03.bag replay_eee_03/odom --save-estimate estimate.csv
+```
+
+Replay preserves the original sensor header timestamps. The dataset calibration maps the horizontal Ouster origin to the body IMU with translation `[-0.050, 0, 0.055]` m and identity rotation. The Ouster point field `t` is a uint32 offset in nanoseconds. The evaluator checks timestamp ordering and scan coverage by IMU. It rotates the calibrated body-to-prism lever arm by the estimated orientation, interpolates onto Leica sample times with an odometry gap limit of 250 ms, and applies one rigid SE(3) alignment with unit scale. The reported one-second displacement error uses intervals with continuous reference coverage. [NTU VIRAL dataset](https://ntu-aris.github.io/ntu_viral_dataset/) · [Leica evaluation protocol](https://ntu-aris.github.io/ntu_viral_dataset/evaluation_tutorial.html)
+
+Two 1× replays of `eee_03` produced these results.
+
+| Replay | Odometry poses | Matched Leica positions | Aligned position RMSE | Position error p95 | 1 s displacement RMSE |
+|---|---:|---:|---:|---:|---:|
+| [1](results/odometry/eee_03.json) | 1,606 | 2,779 | 0.117 m | 0.184 m | 0.070 m |
+| [2](results/odometry/eee_03-repeat.json) | 1,685 | 2,896 | 0.120 m | 0.183 m | 0.073 m |
+
+The zip SHA-256 is `c842b269cbc9c31788b22095d49e49814499769ef22df9a0728c9e7f2a0f8b94`. The input contains 1,814 LiDAR scans and 70,475 IMU measurements. Point offsets span a median of 99.9 ms, and 1,813 scan ends fall within the IMU time span. The replays varied in output coverage. The longest odometry gaps were 688 ms and 621 ms. These coverage figures accompany the error metrics because the evaluator skips interpolation across gaps over 250 ms. [First estimated trajectory](results/odometry/eee_03.csv)
+
+### Run the warehouse with odometry feedback
+
+Set `PX4_DIR` to the checkout with the X500 SITL build above. Use a dedicated ROS domain and select a Python environment with `mavsdk==3.17.4`, Gazebo Harmonic bindings and Jazzy `rclpy`. Run one SITL trial at a time on the default MAVLink port.
+
+```sh
+export ROS_DOMAIN_ID=83
+export PX4_DIR=~/PX4-Autopilot
+export SIM_PYTHON=~/clearance-sim-venv/bin/python
+bash odometry/simulate.sh short warehouse_lio_short
+```
+
+The launcher creates an isolated X500 model with a 32-ring GPU LiDAR at 10 Hz and reuses the base-link IMU at 250 Hz. Gazebo timestamps each scan snapshot at acquisition. The bridge encodes its rays at the end of a nominal 100 ms scan window so FAST-LIO associates them with that instant. The initial level, east-facing spawn fixes the odometry axes, and the skid height supplies the 0.227 m vertical origin offset. During flight, the outer position loop consumes FAST-LIO and aborts on stale estimates. The trial saves the truth trace and applies the same geometric and waypoint checks as the reference run.
+
+Set `LIO_FEEDBACK=lio-floor` to try the flat-floor constraint. It uses recent downward LiDAR returns and the estimated attitude to infer height above the floor. Horizontal feedback still comes from FAST-LIO. This mode assumes a level floor and falls back to the FAST-LIO altitude when the return cluster lacks support.
+
+### Closed-loop results
+
+The warehouse scorer uses the same 40 cm body envelope and 8 cm waypoint tolerance as the reference trials. PX4 logs confirm takeoff and landing on both FAST-LIO trials. The estimates guided each flight through its aisle and back, while the Gazebo trace exposed waypoint errors that the onboard estimate did not show.
+
+| Trial | Minimum clearance interval | Distance to inspection point | Return error | Acceptance |
+|---|---:|---:|---:|---|
+| [Short, FAST-LIO](results/odometry/warehouse-short-report.json) | 0.144–0.154 m | 0.109 m | 0.016 m | Missed waypoint |
+| [Wide, FAST-LIO](results/odometry/warehouse-wide-report.json) | 1.081–1.091 m | 0.186 m | 0.010 m | Missed waypoints |
+| [Short, FAST-LIO with floor height](results/odometry/warehouse-short-floor-report.json) | 0.150–0.160 m | 0.064 m | 0.017 m | Passed |
+
+The accepted run used 751 floor height updates, passed all three waypoint checks and flew 20.18 m during the inspection leg. Floor aiding was verified on the short route. The clearance interval describes the 40 cm body proxy along the recorded trace.
+
+```sh
+LIO_FEEDBACK=lio-floor bash odometry/simulate.sh short warehouse_lio_short_floor
+node sim/accept.cjs short results/odometry/warehouse-short-floor-truth.json
+```

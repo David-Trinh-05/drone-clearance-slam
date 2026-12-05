@@ -1,0 +1,36 @@
+{
+  "length_m": 20.1760047214006,
+  "minimum_upper_m": 0.15983921308116322,
+  "minimum_lower_m": 0.14983921308116321,
+  "nearest": "south_rack",
+  "position_enu": [
+    7.028381575724673,
+    -0.040880665096688945,
+    1.4457987154879672
+  ],
+  "route": "short",
+  "samples": 3761,
+  "closest_inspection_goal_m": 0.06358433898835336,
+  "return_error_m": 0.016783264925059174,
+  "accepted": true,
+  "waypoint_and_clearance_check": "passed",
+  "land_events": [
+    {
+      "time_us": 7472000,
+      "landed": true
+    },
+    {
+      "time_us": 15400000,
+      "landed": false
+    },
+    {
+      "time_us": 110024000,
+      "landed": true
+    }
+  ],
+  "px4_revision": "85df8c2281c2466b30a121b22b0bf33dc69bcfe4",
+  "px4_log_sha256": "4fcdecc180e9d879abce2f20c92b9afc5b122ea8d9740c075d212ce4f06cd3c9",
+  "waypoints_reached": 3,
+  "feedback": "lio-floor",
+  "floor_height_updates": 751
+}

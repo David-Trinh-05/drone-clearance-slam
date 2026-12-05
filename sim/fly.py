@@ -1,4 +1,4 @@
-"""Track reference waypoints in PX4 SITL using Gazebo ENU truth feedback."""
+"""Track reference waypoints in PX4 SITL using truth or LiDAR–inertial feedback."""
 import argparse
 import asyncio
 import json
@@ -59,15 +59,15 @@ async def ready(stream, predicate):
     raise RuntimeError("Telemetry ended")
 
 
-async def reach(drone, truth, target, settle_time=0):
+async def reach(drone, feedback, target, settle_time=0, lidar_feedback=False):
     end = time.monotonic() + 90
     inside_since = None
     last_update = time.monotonic()
     bias = [0.0, 0.0, 0.0]
     while time.monotonic() < end:
-        error = [t - v for t, v in zip(target, truth.position())]
+        error = [t - v for t, v in zip(target, feedback.position())]
         distance = math.hypot(*error)
-        if distance < 0.08:
+        if distance < (0.035 if lidar_feedback else 0.08):
             if inside_since is None:
                 inside_since = time.monotonic()
             if time.monotonic() - inside_since >= settle_time:
@@ -85,6 +85,11 @@ async def reach(drone, truth, target, settle_time=0):
         planar_distance = math.hypot(error[0], error[1])
         gain = min(1.2, 0.55 / max(planar_distance, 1e-6))
         east, north = gain * error[0] + bias[0], gain * error[1] + bias[1]
+        if lidar_feedback:
+            # The warehouse legs are axis-aligned. Keep cross-track correction
+            # active even when the along-track error saturates the speed command.
+            east, north = (max(-0.28, min(0.28, 1.2 * e + b))
+                           for e, b in zip(error[:2], bias[:2]))
         up = max(-0.55, min(0.55, 1.2 * error[2] + bias[2]))
         await drone.offboard.set_velocity_ned(VelocityNedYaw(north, east, -up, 0))
         await asyncio.sleep(0.05)
@@ -94,28 +99,37 @@ async def reach(drone, truth, target, settle_time=0):
 async def fly(args, output):
     points = json.loads(subprocess.check_output(["node", str(CLI), "waypoints", args.route]))
     truth = Truth(args.model)
+    lidar_feedback = args.feedback != "truth"
+    feedback = truth
+    if lidar_feedback:
+        from lio_feedback import LioFeedback
+        feedback = LioFeedback(floor_aiding=args.feedback == "lio-floor")
     drone = System()
     await drone.connect(system_address="udpin://127.0.0.1:14540")
     await asyncio.wait_for(ready(drone.core.connection_state(), lambda s: s.is_connected), 30)
     await asyncio.wait_for(ready(drone.telemetry.health(), lambda s: s.is_local_position_ok), 60)
-    x, y, z = truth.position()
+    if lidar_feedback:
+        feedback.wait_ready()
+    x, y, z = feedback.position()
     if math.hypot(x, y) > 0.3 or abs(z) > 0.5:
         raise ValueError("Expected vehicle at warehouse ground spawn")
     await drone.action.arm()
     try:
         await drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
         await drone.offboard.start()
-        await reach(drone, truth, points[0], settle_time=0.5)
+        await reach(drone, feedback, points[0], settle_time=0.5, lidar_feedback=lidar_feedback)
         with truth.lock:
             truth.recording = True
             truth.trace.append(truth.latest[1])
         for target in points[1:]:
-            await reach(drone, truth, target)
+            await reach(drone, feedback, target, lidar_feedback=lidar_feedback)
     finally:
         with truth.lock:
             truth.recording = False
             json.dump(truth.trace, output)
             output.flush()
+        if args.feedback == "lio-floor":
+            print(f"Applied {feedback.floor_updates} lidar floor height updates", flush=True)
         await drone.action.land()
         await asyncio.wait_for(ready(drone.telemetry.in_air(), lambda flying: not flying), 60)
 
@@ -124,6 +138,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("route", choices=["short", "wide"])
     parser.add_argument("output", type=Path)
+    parser.add_argument("--feedback", choices=["truth", "lio", "lio-floor"], default="truth")
     parser.add_argument("--model", default="x500_0")
     args = parser.parse_args()
     with args.output.open("x") as output:

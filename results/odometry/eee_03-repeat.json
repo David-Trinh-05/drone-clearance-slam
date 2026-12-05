@@ -1,0 +1,25 @@
+{
+  "odometry_poses": 1685,
+  "duration_s": 180.79591131210327,
+  "gt_samples": 2990,
+  "matched_samples": 2896,
+  "displacement_pairs": 2663,
+  "odometry_max_gap_s": 0.620983362197876,
+  "ate_rmse_m": 0.12015103223482253,
+  "ate_p95_m": 0.18255468616029819,
+  "displacement_rmse_1s_m": 0.0733229090526806,
+  "input_timing": {
+    "lidar": {
+      "messages": 1814,
+      "median_period_ms": 103.054447,
+      "max_period_ms": 108.216558
+    },
+    "imu": {
+      "messages": 70475,
+      "median_period_ms": 5.060767,
+      "max_period_ms": 16.76523
+    },
+    "scan_end_within_imu_span": 1813,
+    "median_scan_time_span_ms": 99.892473
+  }
+}

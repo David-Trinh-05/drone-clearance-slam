@@ -1,0 +1,33 @@
+{
+  "length_m": 36.16862569252857,
+  "minimum_upper_m": 1.0907220947633172,
+  "minimum_lower_m": 1.0807220947633172,
+  "nearest": "north_wall",
+  "position_enu": [
+    9.866467154034712,
+    3.909277905236683,
+    1.7306662190642104
+  ],
+  "route": "wide",
+  "samples": 6396,
+  "closest_inspection_goal_m": 0.18615575989388145,
+  "return_error_m": 0.01008128097835506,
+  "accepted": false,
+  "waypoint_and_clearance_check": "missed a waypoint",
+  "land_events": [
+    {
+      "time_us": 6292000,
+      "landed": true
+    },
+    {
+      "time_us": 14064000,
+      "landed": false
+    },
+    {
+      "time_us": 160732000,
+      "landed": true
+    }
+  ],
+  "px4_revision": "85df8c2281c2466b30a121b22b0bf33dc69bcfe4",
+  "px4_log_sha256": "2134cff70dcce24247af8d77c831076e1000b7dd2470d395950a58b3880210df"
+}
