@@ -139,3 +139,32 @@ The accepted run used 751 floor height updates, passed all three waypoint checks
 LIO_FEEDBACK=lio-floor bash odometry/simulate.sh short warehouse_lio_short_floor
 node sim/accept.cjs short results/odometry/warehouse-short-floor-truth.json
 ```
+
+## Weeks 5–6 · Occupancy, ESDF and fixed-margin planning
+
+The warehouse runner can build its map and replan from live LiDAR and odometry. The selected mission supplies inspection waypoints, including the turns on the wide route. A* computes the path between successive goals from the current sensor map. Gazebo geometry and vehicle poses are used to score the executed trace.
+
+1. Match each selected LiDAR scan to FAST-LIO odometry and transform its returns into the local ENU frame. Begin the planning map after the reference takeoff and hover.
+2. Carve rays into a bounded 15 cm voxel grid. Each voxel holds saturated free or occupied evidence. An unobserved voxel starts unknown. The ESDF stores distance to occupied voxel centers in metres, with negative values in occupied cells.
+3. Search six-connected 3D cells in the inspection altitude band. Use a verified partial path when the full goal lies beyond the reachable map. Shortcut the path to a local target within 1 m. Each segment tests sampled center positions against the free mask and uses the ESDF and occupied voxel boxes to enforce a 44 cm center-to-obstacle distance. This consists of the 40 cm body proxy and a 4 cm fixed margin.
+4. Send bounded velocity commands to PX4 with altitude feedback. The planner replans as new map data arrive, holds position if a checked segment is unavailable and ends the leg on timeout. The flight runner records the Gazebo truth trace independently.
+
+The free-space test covers sampled center positions. Unobserved cells inside the body envelope, tracking error, pose drift and vehicle braking remain limitations of this fixed-margin baseline. The scorer checks actual clearance against the simulated obstacles after the flight.
+
+```sh
+# Use the ROS 2 and SITL environment from Weeks 3–4, with SciPy importable.
+python3 -m unittest planning.test_voxel -v
+ONLINE_PLAN=1 LIO_FEEDBACK=lio-floor bash odometry/simulate.sh wide warehouse_planned_wide
+```
+
+The trial writes `plan.jsonl` with paths, map versions, timing and the first NED velocity setpoint issued on each replan. `voxel-map.npz` contains `origin`, `resolution`, `evidence` and `esdf`. Negative evidence is free, evidence of at least 2 is occupied, and the remaining values are unknown. `truth.json` records the actual inspection leg and `acceptance.json` checks waypoint order, the chosen aisle, return error and the fixed margin.
+
+### SITL acceptance
+
+The wide-route trial reached all seven waypoints, flew 41.42 m during the inspection leg, returned within 6.3 cm and landed. Its measured minimum clearance was 39.7–40.7 cm. The closest obstacle was the floor during a low-altitude hold on the return leg. The log contains 272 decisions, including 178 A* searches and 46 holds. Replanning time, including ESDF refresh when needed, was 47 ms at p50 and 271 ms at p95. [Wide-route report and artifacts](results/planning/)
+
+An earlier short-route build held near the entrance and landed after the planner failed to find a usable segment. Its saved map shows occupied voxels intruding into the aisle entrance, including voxels absent from the geometric reference. The wide-route trial used a fresh map after takeoff and a narrower search altitude band. [Short-route development report](results/planning/short-development-report.json)
+
+```sh
+gzip -dc results/planning/wide-truth.json.gz | node sim/accept.cjs wide /dev/stdin 0.04
+```

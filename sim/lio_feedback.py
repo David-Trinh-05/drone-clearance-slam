@@ -1,4 +1,5 @@
 """Position feedback from FAST-LIO for the known level, east-facing X500 spawn."""
+from collections import deque
 import math
 import time
 
@@ -11,7 +12,7 @@ from rclpy.qos import QoSProfile
 
 
 class LioFeedback:
-    def __init__(self, floor_aiding=False):
+    def __init__(self, floor_aiding=False, scan_callback=None):
         rclpy.init()
         self.node = rclpy.create_node("warehouse_lio_feedback")
         self.sample = None
@@ -19,16 +20,26 @@ class LioFeedback:
         self.scan = None
         self.floor_aiding = floor_aiding
         self.floor_updates = 0
-        if floor_aiding:
+        self.scan_callback = scan_callback
+        self.max_age = 1.5 if scan_callback else 0.8
+        self.clouds = deque(maxlen=6)
+        if floor_aiding or scan_callback:
             self.node.create_subscription(PointCloud2, "/warehouse/points", self.receive_scan, 5)
         self.node.create_subscription(Odometry, "/Odometry", self.receive, QoSProfile(depth=1))
+
+    def close(self):
+        self.node.destroy_node()
+        rclpy.try_shutdown()
 
     def receive_scan(self, msg):
         stamp = msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
         xyz = point_cloud2.read_points_numpy(msg, field_names=["x", "y", "z"])
+        stamp += 100_000_000
+        if self.scan_callback:
+            self.clouds.append((stamp, xyz))
         # Keep nearby downward returns. These are the rays that can reach the floor.
         candidates = xyz[(xyz[:, 2] < -0.10) & (np.linalg.norm(xyz, axis=1) < 4)]
-        self.scan = stamp + 100_000_000, candidates
+        self.scan = stamp, candidates
 
     def floor_height(self, stamp, orientation, height):
         if self.scan is None or abs(stamp - self.scan[0]) > 120_000_000:
@@ -68,6 +79,10 @@ class LioFeedback:
             raise ValueError("Non-finite odometry")
         self.sample = time.monotonic(), xyz
         self.stamp = stamp
+        if self.scan_callback and self.clouds:
+            scan_stamp, cloud = min(self.clouds, key=lambda scan: abs(scan[0] - stamp))
+            if abs(stamp - scan_stamp) <= 50_000_000:
+                self.scan_callback(scan_stamp, cloud, xyz, msg.pose.pose.orientation)
 
     def wait_ready(self, timeout=15):
         deadline = time.monotonic() + timeout
@@ -79,8 +94,8 @@ class LioFeedback:
 
     def position(self):
         rclpy.spin_once(self.node, timeout_sec=0)
-        if self.floor_aiding:
+        if self.floor_aiding or self.scan_callback:
             rclpy.spin_once(self.node, timeout_sec=0)
-        if self.sample is None or time.monotonic() - self.sample[0] > 0.8:
+        if self.sample is None or time.monotonic() - self.sample[0] > self.max_age:
             raise RuntimeError("Missing or stale FAST-LIO odometry")
         return self.sample[1]

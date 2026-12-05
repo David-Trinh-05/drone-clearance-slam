@@ -1,0 +1,73 @@
+{
+  "length_m": 41.41720952762699,
+  "minimum_upper_m": 0.40723338652684815,
+  "minimum_lower_m": 0.39723338652684814,
+  "nearest": "ground",
+  "position_enu": [
+    -0.23877923670173118,
+    3.2696132127505053,
+    0.8072333865268482
+  ],
+  "accepted": true,
+  "mode": "FAST-LIO2 with floor aiding",
+  "route": "wide",
+  "samples": 6835,
+  "body_radius_m": 0.4,
+  "fixed_margin_m": 0.04,
+  "closest_inspection_goal_m": 0.0572177258427558,
+  "return_error_m": 0.06337830801419857,
+  "acceptance": {
+    "samples": 6835,
+    "waypoints_reached": 7,
+    "length_m": 41.41720952762699,
+    "minimum_upper_m": 0.40723338652684815,
+    "minimum_lower_m": 0.39723338652684814,
+    "nearest": "ground",
+    "position_enu": [
+      -0.23877923670173118,
+      3.2696132127505053,
+      0.8072333865268482
+    ]
+  },
+  "replan_counts": {
+    "hold": 46,
+    "goal": 210,
+    "partial": 16
+  },
+  "astar_searches": 178,
+  "replan_ms": {
+    "p50": 47.29340849962682,
+    "p95": 270.9158214999204,
+    "max": 476.90448999946966
+  },
+  "voxel_resolution_m": 0.15,
+  "map_cells": {
+    "free": 116299,
+    "occupied": 16240,
+    "unknown": 74343
+  },
+  "land_events": [
+    {
+      "time_us": 6300000,
+      "landed": true
+    },
+    {
+      "time_us": 14136000,
+      "landed": false
+    },
+    {
+      "time_us": 167000000,
+      "landed": true
+    }
+  ],
+  "px4_revision": "85df8c2281c2466b30a121b22b0bf33dc69bcfe4",
+  "px4_log_sha256": "b7749af43b9b17137df1dcbc6dd4160174bf02a8de4562234541a5cdeb2f8607",
+  "configuration": {
+    "max_command_horizontal_speed_m_s": 0.38,
+    "search_altitude_band_m": [
+      1.35,
+      1.65
+    ],
+    "map_reset_after_takeoff": true
+  }
+}

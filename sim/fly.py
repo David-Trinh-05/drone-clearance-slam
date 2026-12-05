@@ -1,9 +1,11 @@
 """Track reference waypoints in PX4 SITL using truth or LiDAR–inertial feedback."""
 import argparse
+from contextlib import ExitStack
 import asyncio
 import json
 import math
 import subprocess
+import sys
 import time
 from pathlib import Path
 from threading import Lock
@@ -96,15 +98,22 @@ async def reach(drone, feedback, target, settle_time=0, lidar_feedback=False):
     raise TimeoutError(f"Could not reach waypoint {target}")
 
 
-async def fly(args, output):
+async def fly(args, output, resources):
     points = json.loads(subprocess.check_output(["node", str(CLI), "waypoints", args.route]))
     truth = Truth(args.model)
+    planner = None
+    if args.plan:
+        sys.path.insert(0, str(CLI.parent.parent))
+        from planning.mission import WarehousePlanner
+        planner = WarehousePlanner(args.plan)
     lidar_feedback = args.feedback != "truth"
     feedback = truth
     if lidar_feedback:
         from lio_feedback import LioFeedback
-        feedback = LioFeedback(floor_aiding=args.feedback == "lio-floor")
-    drone = System()
+        feedback = LioFeedback(floor_aiding=args.feedback == "lio-floor",
+                               scan_callback=planner.observe if planner else None)
+        resources.callback(feedback.close)
+    drone = System(mavsdk_server_address=args.mavsdk_server)
     await drone.connect(system_address="udpin://127.0.0.1:14540")
     await asyncio.wait_for(ready(drone.core.connection_state(), lambda s: s.is_connected), 30)
     await asyncio.wait_for(ready(drone.telemetry.health(), lambda s: s.is_local_position_ok), 60)
@@ -117,12 +126,19 @@ async def fly(args, output):
     try:
         await drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
         await drone.offboard.start()
-        await reach(drone, feedback, points[0], settle_time=0.5, lidar_feedback=lidar_feedback)
+        await reach(drone, feedback, points[0], settle_time=2.0 if planner else 0.5,
+                    lidar_feedback=lidar_feedback)
         with truth.lock:
             truth.recording = True
             truth.trace.append(truth.latest[1])
-        for target in points[1:]:
-            await reach(drone, feedback, target, lidar_feedback=lidar_feedback)
+        if planner:
+            planner.start_mapping()
+            with (args.plan / "plan.jsonl").open("x") as log:
+                for target in points[1:]:
+                    await planner.reach(drone, feedback, target, log)
+        else:
+            for target in points[1:]:
+                await reach(drone, feedback, target, lidar_feedback=lidar_feedback)
     finally:
         with truth.lock:
             truth.recording = False
@@ -132,6 +148,8 @@ async def fly(args, output):
             print(f"Applied {feedback.floor_updates} lidar floor height updates", flush=True)
         await drone.action.land()
         await asyncio.wait_for(ready(drone.telemetry.in_air(), lambda flying: not flying), 60)
+        if planner:
+            planner.save_map()
 
 
 if __name__ == "__main__":
@@ -139,7 +157,11 @@ if __name__ == "__main__":
     parser.add_argument("route", choices=["short", "wide"])
     parser.add_argument("output", type=Path)
     parser.add_argument("--feedback", choices=["truth", "lio", "lio-floor"], default="truth")
+    parser.add_argument("--plan", type=Path, help="write online planner logs to an existing directory")
+    parser.add_argument("--mavsdk-server", help="address of an existing MAVSDK gRPC server")
     parser.add_argument("--model", default="x500_0")
     args = parser.parse_args()
-    with args.output.open("x") as output:
-        asyncio.run(fly(args, output))
+    if args.plan and (args.feedback == "truth" or not args.plan.is_dir()):
+        parser.error("--plan requires LiDAR–inertial feedback and an existing directory")
+    with args.output.open("x") as output, ExitStack() as resources:
+        asyncio.run(fly(args, output, resources))

@@ -54,6 +54,16 @@ pids+=("$!")
 mapper="$(ros2 pkg prefix fast_lio)/lib/fast_lio/fastlio_mapping"
 "$mapper" --ros-args --params-file "$project/odometry/warehouse.yaml" >mapping.log 2>&1 &
 pids+=("$!")
-"$sim_python" "$project/sim/fly.py" "$route" truth.json --feedback "${LIO_FEEDBACK:-lio}"
+# Keep the MAVSDK server lifecycle under this launcher's cleanup.
+mavsdk_server=$("$sim_python" -c 'import importlib.util; from pathlib import Path; print(Path(importlib.util.find_spec("mavsdk").origin).parent / "bin/mavsdk_server")')
+"$mavsdk_server" -p 50051 --sysid 245 --compid 190 udpin://127.0.0.1:14540 >mavsdk.log 2>&1 &
+pids+=("$!")
+flight_args=(--mavsdk-server 127.0.0.1)
+accept_args=()
+if [[ ${ONLINE_PLAN:-0} == 1 ]]; then
+    flight_args+=(--plan .)
+    accept_args+=(0.04)
+fi
+"$sim_python" "$project/sim/fly.py" "$route" truth.json --feedback "${LIO_FEEDBACK:-lio}" "${flight_args[@]}"
 node "$project/sim/cli.cjs" score truth.json >clearance.json
-node "$project/sim/accept.cjs" "$route" truth.json >acceptance.json
+node "$project/sim/accept.cjs" "$route" truth.json "${accept_args[@]}" >acceptance.json

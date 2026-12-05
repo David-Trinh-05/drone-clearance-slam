@@ -16,7 +16,9 @@ for (const point of points) {
 }
 assert.equal(index, targets.length, "missed a waypoint");
 assert.ok(distance(points.at(-1), targets.at(-1)) < tolerance, "return outside tolerance");
-assert.ok(report.minimum_lower_m > 0, "insufficient clearance");
+const margin = process.argv[4] === undefined ? 0 : Number(process.argv[4]);
+assert.ok(Number.isFinite(margin) && margin >= 0, "invalid clearance margin");
+assert.ok(report.minimum_lower_m > margin, "insufficient clearance");
 const crossings = points.filter(([x]) => x >= 3 && x <= 7);
 assert.ok(crossings.length, "no rack crossing");
 for (const [, y, z] of crossings) {
