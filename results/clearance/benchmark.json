@@ -1,0 +1,337 @@
+{
+  "split": {
+    "calibration_layouts": 96,
+    "tuning_layouts": 56,
+    "heldout_layouts": 128,
+    "calibration_seed": 54031,
+    "tuning_seed": 54032,
+    "heldout_seed": 54033
+  },
+  "target_clearance_m": 0.04,
+  "fixed_match": {
+    "margin_m": 0.05,
+    "adaptive_tuning_completion": 0.6205357142857143,
+    "fixed_tuning_completion": 0.6205357142857143,
+    "adaptive_minus_fixed_violation_pp": 0.0,
+    "adaptive_minus_fixed_completion_pp": 0.0,
+    "paired_layout_bootstrap_95_ci_pp": [
+      0.0,
+      0.0
+    ],
+    "missions": 512,
+    "attempted": 304,
+    "completed": 303,
+    "completion": 0.591796875,
+    "violations": 4,
+    "violation_rate": 0.0078125,
+    "possible_proxy_contacts": 1,
+    "violation_given_attempt": 0.013157894736842105,
+    "mean_length_m": 29.31052631578932
+  },
+  "eligibility": {
+    "calibration_candidates": 225,
+    "heldout_candidates": 329
+  },
+  "paired_outcomes": {
+    "differing_completion": 0,
+    "differing_violation": 0,
+    "differing_travel_length": 1
+  },
+  "eligible_coverage_by_context": {
+    "dense/fresh": {
+      "candidates": 74,
+      "coverage": 1.0
+    },
+    "dense/stale": {
+      "candidates": 75,
+      "coverage": 1.0
+    },
+    "sparse/fresh": {
+      "candidates": 92,
+      "coverage": 0.9130434782608695
+    },
+    "sparse/stale": {
+      "candidates": 88,
+      "coverage": 0.9431818181818182
+    }
+  },
+  "fixed_sweep": [
+    {
+      "margin_m": 0.0,
+      "missions": 512,
+      "attempted": 308,
+      "completed": 306,
+      "completion": 0.59765625,
+      "violations": 10,
+      "violation_rate": 0.01953125,
+      "possible_proxy_contacts": 2,
+      "violation_given_attempt": 0.032467532467532464,
+      "mean_length_m": 28.670129870129728
+    },
+    {
+      "margin_m": 0.025,
+      "missions": 512,
+      "attempted": 305,
+      "completed": 303,
+      "completion": 0.591796875,
+      "violations": 7,
+      "violation_rate": 0.013671875,
+      "possible_proxy_contacts": 2,
+      "violation_given_attempt": 0.022950819672131147,
+      "mean_length_m": 29.078032786885096
+    },
+    {
+      "margin_m": 0.05,
+      "missions": 512,
+      "attempted": 304,
+      "completed": 303,
+      "completion": 0.591796875,
+      "violations": 4,
+      "violation_rate": 0.0078125,
+      "possible_proxy_contacts": 1,
+      "violation_given_attempt": 0.013157894736842105,
+      "mean_length_m": 29.31052631578932
+    },
+    {
+      "margin_m": 0.075,
+      "missions": 512,
+      "attempted": 304,
+      "completed": 303,
+      "completion": 0.591796875,
+      "violations": 4,
+      "violation_rate": 0.0078125,
+      "possible_proxy_contacts": 1,
+      "violation_given_attempt": 0.013157894736842105,
+      "mean_length_m": 29.31052631578932
+    },
+    {
+      "margin_m": 0.1,
+      "missions": 512,
+      "attempted": 304,
+      "completed": 303,
+      "completion": 0.591796875,
+      "violations": 4,
+      "violation_rate": 0.0078125,
+      "possible_proxy_contacts": 1,
+      "violation_given_attempt": 0.013157894736842105,
+      "mean_length_m": 29.31052631578932
+    },
+    {
+      "margin_m": 0.125,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.15,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.175,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.2,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.225,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.25,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.275,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.3,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.325,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.35,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.375,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    },
+    {
+      "margin_m": 0.4,
+      "missions": 512,
+      "attempted": 292,
+      "completed": 292,
+      "completion": 0.5703125,
+      "violations": 0,
+      "violation_rate": 0.0,
+      "possible_proxy_contacts": 0,
+      "violation_given_attempt": 0.0,
+      "mean_length_m": 30.399999999999835
+    }
+  ],
+  "week5_sphere": {
+    "margin_m": 0.04,
+    "missions": 512,
+    "attempted": 303,
+    "completed": 302,
+    "completion": 0.58984375,
+    "violations": 4,
+    "violation_rate": 0.0078125,
+    "possible_proxy_contacts": 1,
+    "violation_given_attempt": 0.013201320132013201,
+    "mean_length_m": 29.354455445544403
+  },
+  "body_fixed_4cm": {
+    "missions": 512,
+    "attempted": 304,
+    "completed": 303,
+    "completion": 0.591796875,
+    "violations": 4,
+    "violation_rate": 0.0078125,
+    "possible_proxy_contacts": 1,
+    "violation_given_attempt": 0.013157894736842105,
+    "mean_length_m": 29.31052631578932
+  },
+  "calibrated": {
+    "adaptive": {
+      "missions": 512,
+      "attempted": 304,
+      "completed": 303,
+      "completion": 0.591796875,
+      "violations": 4,
+      "violation_rate": 0.0078125,
+      "possible_proxy_contacts": 1,
+      "violation_given_attempt": 0.013157894736842105,
+      "mean_length_m": 29.263157894736693,
+      "eligible_lower_bound_coverage": 0.9604863221884499
+    },
+    "density_only": {
+      "missions": 512,
+      "attempted": 304,
+      "completed": 303,
+      "completion": 0.591796875,
+      "violations": 4,
+      "violation_rate": 0.0078125,
+      "possible_proxy_contacts": 1,
+      "violation_given_attempt": 0.013157894736842105,
+      "mean_length_m": 29.263157894736693,
+      "eligible_lower_bound_coverage": 0.9574468085106383
+    },
+    "age_only": {
+      "missions": 512,
+      "attempted": 308,
+      "completed": 306,
+      "completion": 0.59765625,
+      "violations": 8,
+      "violation_rate": 0.015625,
+      "possible_proxy_contacts": 2,
+      "violation_given_attempt": 0.025974025974025976,
+      "mean_length_m": 28.85714285714271,
+      "eligible_lower_bound_coverage": 0.9422492401215805
+    },
+    "pooled": {
+      "missions": 512,
+      "attempted": 308,
+      "completed": 306,
+      "completion": 0.59765625,
+      "violations": 10,
+      "violation_rate": 0.01953125,
+      "possible_proxy_contacts": 2,
+      "violation_given_attempt": 0.032467532467532464,
+      "mean_length_m": 28.670129870129728,
+      "eligible_lower_bound_coverage": 0.939209726443769
+    }
+  }
+}

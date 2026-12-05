@@ -19,11 +19,12 @@ CLI = Path(__file__).with_name("cli.cjs")
 
 
 class Truth:
-    def __init__(self, model):
+    def __init__(self, model, record_attitude=False):
         self.lock = Lock()
         self.model = model
         self.latest = None
         self.trace = []
+        self.pose_trace = [] if record_attitude else None
         self.recording = False
         self.node = Node()
         if not self.node.subscribe(Pose_V, "/world/warehouse/dynamic_pose/info", self.receive):
@@ -45,6 +46,9 @@ class Truth:
                     self.latest = (time.monotonic(), point)
                     if self.recording:
                         self.trace.append(point)
+                        if self.pose_trace is not None:
+                            stamp = message.header.stamp
+                            self.pose_trace.append([stamp.sec * 10**9 + stamp.nsec, *point, q.x, q.y, q.z, q.w])
                 return
 
     def position(self):
@@ -100,12 +104,12 @@ async def reach(drone, feedback, target, settle_time=0, lidar_feedback=False):
 
 async def fly(args, output, resources):
     points = json.loads(subprocess.check_output(["node", str(CLI), "waypoints", args.route]))
-    truth = Truth(args.model)
+    truth = Truth(args.model, record_attitude=bool(args.clearance_calibration))
     planner = None
     if args.plan:
         sys.path.insert(0, str(CLI.parent.parent))
         from planning.mission import WarehousePlanner
-        planner = WarehousePlanner(args.plan)
+        planner = WarehousePlanner(args.plan, args.clearance_calibration)
     lidar_feedback = args.feedback != "truth"
     feedback = truth
     if lidar_feedback:
@@ -144,6 +148,8 @@ async def fly(args, output, resources):
             truth.recording = False
             json.dump(truth.trace, output)
             output.flush()
+            if truth.pose_trace is not None:
+                (args.plan / "truth-pose.json").write_text(json.dumps(truth.pose_trace) + "\n")
         if args.feedback == "lio-floor":
             print(f"Applied {feedback.floor_updates} lidar floor height updates", flush=True)
         await drone.action.land()
@@ -158,9 +164,12 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--feedback", choices=["truth", "lio", "lio-floor"], default="truth")
     parser.add_argument("--plan", type=Path, help="write online planner logs to an existing directory")
+    parser.add_argument("--clearance-calibration", type=Path, help="opt in to the calibrated X500 envelope")
     parser.add_argument("--mavsdk-server", help="address of an existing MAVSDK gRPC server")
     parser.add_argument("--model", default="x500_0")
     args = parser.parse_args()
+    if args.clearance_calibration and not args.plan:
+        parser.error("--clearance-calibration requires --plan")
     if args.plan and (args.feedback == "truth" or not args.plan.is_dir()):
         parser.error("--plan requires LiDAR–inertial feedback and an existing directory")
     with args.output.open("x") as output, ExitStack() as resources:

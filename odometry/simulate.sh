@@ -8,6 +8,10 @@ directory=${2:?supply a new output directory}
 project=$(realpath "$(dirname "$0")/..")
 px4=$(realpath "$PX4_DIR")
 sim_python=${SIM_PYTHON:-python3}
+if [[ -n ${CLEARANCE_CALIBRATION:-} ]]; then
+    calibration=$(realpath "$CLEARANCE_CALIBRATION")
+    [[ ${ONLINE_PLAN:-0} == 1 ]] || { echo "CLEARANCE_CALIBRATION requires ONLINE_PLAN=1" >&2; exit 2; }
+fi
 mkdir "$directory"
 cd "$directory"
 
@@ -62,6 +66,7 @@ flight_args=(--mavsdk-server 127.0.0.1)
 accept_args=()
 if [[ ${ONLINE_PLAN:-0} == 1 ]]; then
     flight_args+=(--plan .)
+    if [[ -n ${calibration:-} ]]; then flight_args+=(--clearance-calibration "$calibration"); fi
     accept_args+=(0.04)
 fi
 "$sim_python" "$project/sim/fly.py" "$route" truth.json --feedback "${LIO_FEEDBACK:-lio}" "${flight_args[@]}"

@@ -1,0 +1,30 @@
+{
+  "quantile": 0.95,
+  "features": [
+    "density",
+    "age"
+  ],
+  "pooled": 0.006699706734098643,
+  "bins": {
+    "dense/fresh": {
+      "count": 52,
+      "margin": 0.0
+    },
+    "dense/stale": {
+      "count": 52,
+      "margin": 0.0
+    },
+    "sparse/fresh": {
+      "count": 63,
+      "margin": 0.05240885197749473
+    },
+    "sparse/stale": {
+      "count": 58,
+      "margin": 0.06134930101005037
+    }
+  },
+  "eligible_calibration_candidates": 225,
+  "voxel_resolution_m": 0.15,
+  "mission_clearance_m": 0.04,
+  "domain": "analytical box-surface benchmark"
+}

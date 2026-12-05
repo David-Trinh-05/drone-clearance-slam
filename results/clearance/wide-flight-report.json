@@ -1,0 +1,56 @@
+{
+  "accepted": true,
+  "flight_calibration_sha256": "e372b1007c321ecbe1c664a84929c67cc5d554f4119b03aa787ca275fe36e56f",
+  "waypoint_and_sphere_check": {
+    "samples": 6720,
+    "waypoints_reached": 7,
+    "length_m": 39.38108884157195,
+    "minimum_upper_m": 0.9876077695115483,
+    "minimum_lower_m": 0.9776077695115483,
+    "nearest": "ground",
+    "position_enu": [
+      0.022159612251809742,
+      3.8259272632148225,
+      1.3876077695115483
+    ]
+  },
+  "nine_sphere_clearance": {
+    "samples": 6719,
+    "lower_m": 1.035023445310178,
+    "upper_m": 1.0399597502050448,
+    "max_logged_gap_s": 0.02
+  },
+  "replans": {
+    "hold": 1,
+    "goal": 280
+  },
+  "accepted_body_checks": 280,
+  "applied_margin_m": {
+    "0.052408852": 22,
+    "0.061349301": 74,
+    "0.000000000": 184
+  },
+  "observed_body_center_fraction_min": 0.9869281045751634,
+  "surface_age_s_max": 50.300000000000004,
+  "replan_ms": {
+    "p50": 46.214520999456,
+    "p95": 67.88863700057846,
+    "max": 89.72750900011306
+  },
+  "land_events": [
+    {
+      "time_us": 6564000,
+      "landed": true
+    },
+    {
+      "time_us": 12956000,
+      "landed": false
+    },
+    {
+      "time_us": 163484000,
+      "landed": true
+    }
+  ],
+  "px4_revision": "85df8c2281c2466b30a121b22b0bf33dc69bcfe4",
+  "px4_log_sha256": "fea8ecb86e4cb77a5874bb915bead80c225a641cebb2f8e53a4287399d4f8792"
+}

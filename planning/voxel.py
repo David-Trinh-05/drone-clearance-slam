@@ -19,6 +19,7 @@ class Occupancy:
         self.shape = tuple(shape)
         self.evidence = np.zeros(shape, dtype=np.int8)
         self.updates = 0
+        self.last_hit_ns = np.zeros(shape, dtype=np.int64)
 
     def indices(self, points):
         return np.floor((points - self.origin) / self.resolution).astype(int)
@@ -26,7 +27,7 @@ class Occupancy:
     def centers(self, indices):
         return self.origin + (np.asarray(indices) + 0.5) * self.resolution
 
-    def integrate(self, sensor, returns):
+    def integrate(self, sensor, returns, stamp_ns=0):
         """Carve free voxels on each ray and mark in-bounds endpoints as occupied."""
         returns = np.asarray(returns)
         rays = returns[np.isfinite(returns).all(axis=1)] - sensor
@@ -52,6 +53,7 @@ class Occupancy:
         seen &= ~hit
         self.evidence[seen] = np.maximum(-8, self.evidence[seen] - 1)
         self.evidence[hit] = np.clip(self.evidence[hit] + 4, 2, 8)
+        self.last_hit_ns[hit] = stamp_ns
         self.updates += 1
 
     def mark(self, mask, points):

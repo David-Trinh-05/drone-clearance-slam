@@ -62,4 +62,4 @@ function world(template) {
     .replace("</world>", models.join("\n") + "\n</world>");
 }
 
-module.exports = {route, clearance, score, world};
+module.exports = {boxes, route, clearance, score, world};

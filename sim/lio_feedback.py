@@ -79,6 +79,7 @@ class LioFeedback:
             raise ValueError("Non-finite odometry")
         self.sample = time.monotonic(), xyz
         self.stamp = stamp
+        self.attitude = msg.pose.pose.orientation
         if self.scan_callback and self.clouds:
             scan_stamp, cloud = min(self.clouds, key=lambda scan: abs(scan[0] - stamp))
             if abs(stamp - scan_stamp) <= 50_000_000:

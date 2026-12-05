@@ -1,0 +1,20 @@
+{
+  "snapshot": "weeks 5\u20136 short-development final map",
+  "poses": "nominal north-facing attitude",
+  "start_enu": [
+    2.588028366423709,
+    0.18073501662785058,
+    1.6940007241901724
+  ],
+  "goal_enu": [
+    3.288028366423709,
+    0.0,
+    1.5
+  ],
+  "sphere_map_clearance_m": -0.3012280284690553,
+  "body_map_clearance_m": -0.2042796298773515,
+  "body_geometric_clearance_m": 0.12018766358371986,
+  "surface_support": 7,
+  "adaptive_fresh_margin_m": 0.05240885197749473,
+  "age_assumption": "fresh for counterfactual scoring"
+}

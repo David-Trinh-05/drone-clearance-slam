@@ -8,6 +8,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 from mavsdk.offboard import VelocityNedYaw
 
+from planning.clearance import MISSION_CLEARANCE, VoxelSurface, correction, measure, sweep
 from planning.voxel import Occupancy, plan
 
 BODY_RADIUS = 0.40
@@ -17,9 +18,15 @@ REPLAN_SECONDS = 0.4
 
 
 class WarehousePlanner:
-    def __init__(self, output):
+    def __init__(self, output, calibration_path=None):
         self.map = Occupancy([-3.075, -4.575, -0.075], (109, 73, 26), 0.15)
-        self.radius = BODY_RADIUS + CLEARANCE_MARGIN
+        self.calibration = None
+        if calibration_path:
+            self.calibration = json.loads(calibration_path.read_text())
+            if (self.calibration["voxel_resolution_m"] != self.map.resolution
+                    or self.calibration["mission_clearance_m"] != MISSION_CLEARANCE):
+                raise ValueError("Calibration range and clearance threshold must match the planner")
+        self.radius = 0.256 if self.calibration else BODY_RADIUS + CLEARANCE_MARGIN
         self.output = Path(output)
         self.last_scan = 0
         self.updated_at = -float("inf")
@@ -28,6 +35,7 @@ class WarehousePlanner:
 
     def start_mapping(self):
         self.map.evidence.fill(0)
+        self.map.last_hit_ns.fill(0)
         self.map.updates += 1
         self.updated_at = -float("inf")
 
@@ -37,14 +45,47 @@ class WarehousePlanner:
         rotation = Rotation.from_quat([attitude.x, attitude.y, attitude.z, attitude.w])
         # The lidar is 12 cm above the IMU with aligned axes.
         sensor = np.array(position) + rotation.apply([0, 0, 0.12])
-        self.map.integrate(sensor, sensor + rotation.apply(cloud[::3]))
+        self.map.integrate(sensor, sensor + rotation.apply(cloud[::3]), stamp)
         self.last_scan = stamp
         self.updated_at = time.monotonic()
 
     def save_map(self):
         field = self.map.snapshot()
         np.savez_compressed(self.output / "voxel-map.npz", origin=self.map.origin,
-                            resolution=self.map.resolution, evidence=self.map.evidence, esdf=field.esdf)
+                            resolution=self.map.resolution, evidence=self.map.evidence, esdf=field.esdf,
+                            last_hit_ns=self.map.last_hit_ns)
+
+    def verify_target(self, result, position, attitude, stamp):
+        """Try shorter checked prefixes when the full lookahead fails the body test."""
+        surface = VoxelSurface(None, self.map.resolution, tree=self.field.obstacles,
+                               hit_stamps=self.map.last_hit_ns[self.field.occupied],
+                               current_stamp=stamp)
+        target_attitude = Rotation.from_euler("z", np.pi / 2).as_quat()
+        start_attitude = [attitude.x, attitude.y, attitude.z, attitude.w]
+        diagnostic = None
+        for target in reversed(result.path[1:]):
+            if not 1e-6 < np.linalg.norm(target - position) <= 1.0:
+                continue
+            if not self.field.segment_is_clear(position, target, self.radius):
+                continue
+            body, padding = sweep([position, target], [start_attitude, target_attitude])
+            grid_indices = self.map.indices(body.reshape(-1, 3))
+            inside = ((grid_indices >= 0) & (grid_indices < self.map.shape)).all()
+            if not inside:
+                continue
+            observed_fraction = float(np.mean(self.field.free[tuple(grid_indices.T)]))
+            score = measure(surface, body, padding)
+            age = score.age_s if score.age_s is not None else float("inf")
+            margin = correction(self.calibration, score.support, age)
+            passed = np.isfinite(score.lower) and score.lower - margin >= MISSION_CLEARANCE
+            diagnostic = dict(sampled_clearance_m=score.lower if np.isfinite(score.lower) else None,
+                              margin_m=margin, surface_support=score.support, surface_age_s=score.age_s,
+                              observed_body_center_fraction=observed_fraction,
+                              accepted=bool(passed), checked_target_enu=target.tolist())
+            if passed:
+                result.target = target
+                return result, diagnostic
+        return None, diagnostic
 
     async def reach(self, drone, feedback, goal, log):
         goal = np.asarray(goal)
@@ -73,9 +114,11 @@ class WarehousePlanner:
                 if self.field_version != self.map.updates:
                     self.field = self.map.snapshot()
                     self.field_version = self.map.updates
-                result = None
+                result, body_check = None, None
                 if now - self.updated_at < 1.5:
                     result = plan(self.field, position, goal, self.radius, height_limits=(1.35, 1.65))
+                if self.calibration and result:
+                    result, body_check = self.verify_target(result, position, feedback.attitude, feedback.stamp)
                 target = result.target if result else hold_position
                 if result:
                     hold_position = None
@@ -85,6 +128,8 @@ class WarehousePlanner:
                               elapsed_ms=1000 * (time.monotonic() - start),
                               status="goal" if result and result.reaches_goal else "partial" if result else "hold",
                               expanded=result.expanded if result else 0)
+                if self.calibration:
+                    record["body_check"] = body_check
                 if result:
                     record["path_enu"] = [point.tolist() for point in result.path]
                 replan = time.monotonic() + REPLAN_SECONDS
