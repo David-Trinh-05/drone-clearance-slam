@@ -13,6 +13,7 @@ from threading import Lock
 from gz.msgs10.pose_v_pb2 import Pose_V
 from gz.transport13 import Node
 from mavsdk import System
+from mavsdk.action import ActionError, ActionResult
 from mavsdk.offboard import VelocityNedYaw
 
 CLI = Path(__file__).with_name("cli.cjs")
@@ -65,6 +66,21 @@ async def ready(stream, predicate):
     raise RuntimeError("Telemetry ended")
 
 
+async def arm_when_ready(drone):
+    # PX4 can lose armability after its first ready notification while the
+    # simulated estimator settles under CPU load. Respect each denial.
+    for attempt in range(3):
+        await asyncio.wait_for(ready(drone.telemetry.health(),
+                                    lambda h: h.is_local_position_ok and h.is_armable), 15)
+        try:
+            await drone.action.arm()
+            return
+        except ActionError as error:
+            if error._result.result != ActionResult.Result.COMMAND_DENIED or attempt == 2:
+                raise
+            await asyncio.sleep(1.0)
+
+
 async def reach(drone, feedback, target, settle_time=0, lidar_feedback=False):
     end = time.monotonic() + 90
     inside_since = None
@@ -104,7 +120,7 @@ async def reach(drone, feedback, target, settle_time=0, lidar_feedback=False):
 
 async def fly(args, output, resources):
     points = json.loads(subprocess.check_output(["node", str(CLI), "waypoints", args.route]))
-    truth = Truth(args.model, record_attitude=bool(args.clearance_calibration))
+    truth = Truth(args.model, record_attitude=bool(args.clearance_calibration or args.loop_closure))
     planner = None
     if args.plan:
         sys.path.insert(0, str(CLI.parent.parent))
@@ -117,6 +133,11 @@ async def fly(args, output, resources):
         feedback = LioFeedback(floor_aiding=args.feedback == "lio-floor",
                                scan_callback=planner.observe if planner else None)
         resources.callback(feedback.close)
+        if args.loop_closure:
+            from slam.live import LiveGraph
+            planner.loop_graph = LiveGraph(feedback.node, args.plan)
+            feedback.pose_callback = planner.loop_graph.publish
+            resources.callback(planner.loop_graph.finish)
     drone = System(mavsdk_server_address=args.mavsdk_server)
     await drone.connect(system_address="udpin://127.0.0.1:14540")
     await asyncio.wait_for(ready(drone.core.connection_state(), lambda s: s.is_connected), 30)
@@ -126,7 +147,7 @@ async def fly(args, output, resources):
     x, y, z = feedback.position()
     if math.hypot(x, y) > 0.3 or abs(z) > 0.5:
         raise ValueError("Expected vehicle at warehouse ground spawn")
-    await drone.action.arm()
+    await arm_when_ready(drone)
     try:
         await drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
         await drone.offboard.start()
@@ -165,9 +186,12 @@ if __name__ == "__main__":
     parser.add_argument("--feedback", choices=["truth", "lio", "lio-floor"], default="truth")
     parser.add_argument("--plan", type=Path, help="write online planner logs to an existing directory")
     parser.add_argument("--clearance-calibration", type=Path, help="opt in to the calibrated X500 envelope")
+    parser.add_argument("--loop-closure", action="store_true", help="run the graph and publish global correction")
     parser.add_argument("--mavsdk-server", help="address of an existing MAVSDK gRPC server")
     parser.add_argument("--model", default="x500_0")
     args = parser.parse_args()
+    if args.loop_closure and not args.plan:
+        parser.error("--loop-closure requires --plan")
     if args.clearance_calibration and not args.plan:
         parser.error("--clearance-calibration requires --plan")
     if args.plan and (args.feedback == "truth" or not args.plan.is_dir()):

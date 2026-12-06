@@ -1,0 +1,875 @@
+{
+  "dataset": "NTU VIRAL eee_03",
+  "source_zip_sha256": "c842b269cbc9c31788b22095d49e49814499769ef22df9a0728c9e7f2a0f8b94",
+  "odometry_csv_sha256": "203a2c5ade186dc2d5ea0dadc97bbea691013d346c8755ad80026f18718d729a",
+  "recorded": {
+    "keyframes": 97,
+    "accepted_loops": 2,
+    "map_from_odom": [
+      0.10938665338376968,
+      0.10715948899343819,
+      -0.04393382850704297,
+      0.01748570047028064
+    ],
+    "candidates": [
+      {
+        "keyframe": 70,
+        "anchor": 31,
+        "stamp_ns": 1609060491748028160,
+        "descriptor": 0.8877953743843494,
+        "overlap": 0.47335423197492166,
+        "rmse_m": 0.12510704582461663,
+        "information_ratio": 0.01744307870332217,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 70,
+        "anchor": 32,
+        "stamp_ns": 1609060491748028160,
+        "descriptor": 0.8544446494720335,
+        "overlap": 0.5629820051413882,
+        "rmse_m": 0.12492817797865917,
+        "information_ratio": 0.02420547431391627,
+        "result": "awaiting_confirmation"
+      },
+      {
+        "keyframe": 71,
+        "anchor": 31,
+        "stamp_ns": 1609060492263694080,
+        "descriptor": 0.8860890609208413,
+        "overlap": 0.48466257668711654,
+        "rmse_m": 0.13994959292013692,
+        "information_ratio": 0.01616227470350047,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 71,
+        "anchor": 30,
+        "stamp_ns": 1609060492263694080,
+        "descriptor": 0.8100706782815654,
+        "overlap": 0.2852760736196319,
+        "rmse_m": 0.13507526866613506,
+        "information_ratio": 0.009094417383375141,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 71,
+        "anchor": 32,
+        "stamp_ns": 1609060492263694080,
+        "descriptor": 0.7711113636064504,
+        "overlap": 0.5398457583547558,
+        "rmse_m": 0.1388787984361499,
+        "information_ratio": 0.018713780214618128,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 72,
+        "anchor": 32,
+        "stamp_ns": 1609060492745223936,
+        "descriptor": 0.8826720572650979,
+        "overlap": 0.5604113110539846,
+        "rmse_m": 0.12888237525470628,
+        "information_ratio": 0.016820423675634202,
+        "result": "awaiting_confirmation"
+      },
+      {
+        "keyframe": 72,
+        "anchor": 31,
+        "stamp_ns": 1609060492745223936,
+        "descriptor": 0.8486614713012421,
+        "overlap": 0.5,
+        "rmse_m": 0.13716018482924158,
+        "information_ratio": 0.01736925908605677,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 72,
+        "anchor": 30,
+        "stamp_ns": 1609060492745223936,
+        "descriptor": 0.7147536262310012,
+        "overlap": 0.30654761904761907,
+        "rmse_m": 0.13746623706551914,
+        "information_ratio": 0.008203850482016734,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 73,
+        "anchor": 32,
+        "stamp_ns": 1609060493364176640,
+        "descriptor": 0.8477384396746261,
+        "overlap": 0.64,
+        "rmse_m": 0.12336262498861608,
+        "information_ratio": 0.01713954585571526,
+        "result": "accepted",
+        "revision": 1,
+        "map_correction": [
+          0.0820376898692654,
+          -0.004434586774962668,
+          -0.013792025536333963,
+          0.01036658082300601
+        ],
+        "map_jump_m": 0.0401341259871909,
+        "odom_pose_before": [
+          1.3680846535332092,
+          4.3886280894191945,
+          -3.1429599855766077,
+          -1.581052221273363
+        ],
+        "odom_pose_after": [
+          1.3680846535332092,
+          4.3886280894191945,
+          -3.1429599855766077,
+          -1.581052221273363
+        ]
+      },
+      {
+        "keyframe": 73,
+        "anchor": 31,
+        "stamp_ns": 1609060493364176640,
+        "descriptor": 0.7277860813853253,
+        "overlap": 0.445,
+        "rmse_m": 0.1312297024012875,
+        "information_ratio": 0.02115415440946391,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 77,
+        "anchor": 26,
+        "stamp_ns": 1609060495047983360,
+        "descriptor": 0.8951097268203427,
+        "overlap": 0.6272493573264781,
+        "rmse_m": 0.13856660683151512,
+        "information_ratio": 0.00478745421962861,
+        "result": "registration_error"
+      },
+      {
+        "keyframe": 77,
+        "anchor": 27,
+        "stamp_ns": 1609060495047983360,
+        "descriptor": 0.8487830989384512,
+        "overlap": 0.5938303341902313,
+        "rmse_m": 0.1271600724957858,
+        "information_ratio": 0.007505118528597819,
+        "result": "verified"
+      },
+      {
+        "keyframe": 77,
+        "anchor": 25,
+        "stamp_ns": 1609060495047983360,
+        "descriptor": 0.8310607169114197,
+        "overlap": 0.6651053864168618,
+        "rmse_m": 0.12273658483608382,
+        "information_ratio": 0.005880003402337605,
+        "result": "awaiting_confirmation"
+      },
+      {
+        "keyframe": 77,
+        "anchor": 24,
+        "stamp_ns": 1609060495047983360,
+        "descriptor": 0.6485578939858879,
+        "overlap": 0.6169665809768637,
+        "rmse_m": 0.12908642345814977,
+        "information_ratio": 0.004660284438240613,
+        "result": "verified"
+      },
+      {
+        "keyframe": 78,
+        "anchor": 26,
+        "stamp_ns": 1609060495356816640,
+        "descriptor": 0.8071522594564285,
+        "overlap": 0.6214099216710183,
+        "rmse_m": 0.12660077270408013,
+        "information_ratio": 0.004552386041768361,
+        "result": "accepted",
+        "revision": 2,
+        "map_correction": [
+          0.10938665338376968,
+          0.10715948899343819,
+          -0.04393382850704297,
+          0.01748570047028064
+        ],
+        "map_jump_m": 0.1192192202445527,
+        "odom_pose_before": [
+          0.4173178471285126,
+          1.7550952671443063,
+          -3.0914498011184266,
+          -1.676502131102675
+        ],
+        "odom_pose_after": [
+          0.4173178471285126,
+          1.7550952671443063,
+          -3.0914498011184266,
+          -1.676502131102675
+        ]
+      },
+      {
+        "keyframe": 78,
+        "anchor": 25,
+        "stamp_ns": 1609060495356816640,
+        "descriptor": 0.8003102415034404,
+        "overlap": 0.65807962529274,
+        "rmse_m": 0.12675581208123016,
+        "information_ratio": 0.003998474008761239,
+        "result": "verified"
+      },
+      {
+        "keyframe": 82,
+        "anchor": 6,
+        "stamp_ns": 1609060496766679552,
+        "descriptor": 0.7843441953795146,
+        "overlap": 0.3568627450980392,
+        "rmse_m": 0.1279737079820296,
+        "information_ratio": 0.0037419644604208793,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 82,
+        "anchor": 5,
+        "stamp_ns": 1609060496766679552,
+        "descriptor": 0.7615102712470612,
+        "overlap": 0.3686274509803922,
+        "rmse_m": 0.14009034772230355,
+        "information_ratio": 0.0037441681508513388,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 82,
+        "anchor": 4,
+        "stamp_ns": 1609060496766679552,
+        "descriptor": 0.7090558998039519,
+        "overlap": 0.3058823529411765,
+        "rmse_m": 0.13904999553232217,
+        "information_ratio": 0.0038605774279020593,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 83,
+        "anchor": 6,
+        "stamp_ns": 1609060497248854528,
+        "descriptor": 0.8446735687052342,
+        "overlap": 0.4028436018957346,
+        "rmse_m": 0.11632311109615222,
+        "information_ratio": 0.0050922547704687375,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 83,
+        "anchor": 5,
+        "stamp_ns": 1609060497248854528,
+        "descriptor": 0.7863218646199518,
+        "overlap": 0.2843601895734597,
+        "rmse_m": 0.13390762496087916,
+        "information_ratio": 0.0020281135430381962,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 87,
+        "anchor": 9,
+        "stamp_ns": 1609060499551109120,
+        "descriptor": 0.7519052802279933,
+        "overlap": 0.52,
+        "rmse_m": 0.12936350784239475,
+        "information_ratio": 0.029898773951649527,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 87,
+        "anchor": 10,
+        "stamp_ns": 1609060499551109120,
+        "descriptor": 0.6790191337435282,
+        "overlap": 0.5851851851851851,
+        "rmse_m": 0.13655231767794235,
+        "information_ratio": 0.026921550847553093,
+        "result": "registration_error"
+      },
+      {
+        "keyframe": 88,
+        "anchor": 9,
+        "stamp_ns": 1609060500067400448,
+        "descriptor": 0.8681115485469628,
+        "overlap": 0.5779816513761468,
+        "rmse_m": 0.138899149138712,
+        "information_ratio": 0.02314134071105488,
+        "result": "registration_error"
+      },
+      {
+        "keyframe": 88,
+        "anchor": 8,
+        "stamp_ns": 1609060500067400448,
+        "descriptor": 0.8530456181813417,
+        "overlap": 0.5091743119266054,
+        "rmse_m": 0.1378562322158229,
+        "information_ratio": 0.0029240684746539404,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 88,
+        "anchor": 10,
+        "stamp_ns": 1609060500067400448,
+        "descriptor": 0.7792832932062718,
+        "overlap": 0.5962962962962963,
+        "rmse_m": 0.12862862884081114,
+        "information_ratio": 0.02205307116681649,
+        "result": "awaiting_confirmation"
+      },
+      {
+        "keyframe": 88,
+        "anchor": 11,
+        "stamp_ns": 1609060500067400448,
+        "descriptor": 0.7212666936321657,
+        "overlap": 0.4883720930232558,
+        "rmse_m": 0.13625721363637164,
+        "information_ratio": 0.014226902627793296,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 89,
+        "anchor": 9,
+        "stamp_ns": 1609060500548661504,
+        "descriptor": 0.8688112065117947,
+        "overlap": 0.6280193236714976,
+        "rmse_m": 0.13607275756918116,
+        "information_ratio": 0.010518325665642982,
+        "result": "registration_error"
+      },
+      {
+        "keyframe": 89,
+        "anchor": 10,
+        "stamp_ns": 1609060500548661504,
+        "descriptor": 0.8112308006414256,
+        "overlap": 0.5444444444444444,
+        "rmse_m": 0.12652145200641862,
+        "information_ratio": 0.002752984851672391,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 89,
+        "anchor": 8,
+        "stamp_ns": 1609060500548661504,
+        "descriptor": 0.8040542981050546,
+        "overlap": 0.5373831775700935,
+        "rmse_m": 0.1299721383146286,
+        "information_ratio": 0.0032746019497396097,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 89,
+        "anchor": 11,
+        "stamp_ns": 1609060500548661504,
+        "descriptor": 0.7516958828552931,
+        "overlap": 0.4584717607973422,
+        "rmse_m": 0.12968002677606189,
+        "information_ratio": 0.0038626350958987556,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 90,
+        "anchor": 8,
+        "stamp_ns": 1609060501443587840,
+        "descriptor": 0.847765798762178,
+        "overlap": 0.5309278350515464,
+        "rmse_m": 0.13414678398416538,
+        "information_ratio": 0.00409312641896953,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 90,
+        "anchor": 9,
+        "stamp_ns": 1609060501443587840,
+        "descriptor": 0.8271378459662933,
+        "overlap": 0.5555555555555556,
+        "rmse_m": 0.13167032989087826,
+        "information_ratio": 0.0037926778717079315,
+        "result": "registration_error"
+      },
+      {
+        "keyframe": 90,
+        "anchor": 10,
+        "stamp_ns": 1609060501443587840,
+        "descriptor": 0.7383842832004472,
+        "overlap": 0.48148148148148145,
+        "rmse_m": 0.12644417167058802,
+        "information_ratio": 0.0026373945944707412,
+        "result": "overlap"
+      }
+    ],
+    "injected_end_drift_xyz_yaw": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "odometry": {
+      "odometry_poses": 1606,
+      "duration_s": 180.79591131210327,
+      "gt_samples": 2990,
+      "matched_samples": 2779,
+      "displacement_pairs": 2282,
+      "odometry_max_gap_s": 0.6875391006469727,
+      "ate_rmse_m": 0.11712643854211645,
+      "ate_p95_m": 0.18421670083143585,
+      "displacement_rmse_1s_m": 0.06996883701409119
+    },
+    "optimized": {
+      "odometry_poses": 1606,
+      "duration_s": 180.79591131210327,
+      "gt_samples": 2990,
+      "matched_samples": 2779,
+      "displacement_pairs": 2282,
+      "odometry_max_gap_s": 0.6875391006469727,
+      "ate_rmse_m": 0.14378266611496351,
+      "ate_p95_m": 0.21667527724285363,
+      "displacement_rmse_1s_m": 0.06986297230166606
+    }
+  },
+  "drift": {
+    "keyframes": 97,
+    "accepted_loops": 2,
+    "map_from_odom": [
+      -0.38125677081923587,
+      -0.05112115446866383,
+      -0.10068291403855634,
+      0.0066947000031367665
+    ],
+    "candidates": [
+      {
+        "keyframe": 70,
+        "anchor": 31,
+        "stamp_ns": 1609060491748028160,
+        "descriptor": 0.8877955338725102,
+        "overlap": 0.46855345911949686,
+        "rmse_m": 0.12406773700350013,
+        "information_ratio": 0.01770334572252959,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 70,
+        "anchor": 32,
+        "stamp_ns": 1609060491748028160,
+        "descriptor": 0.854444992431404,
+        "overlap": 0.5604113110539846,
+        "rmse_m": 0.12593035952935674,
+        "information_ratio": 0.02396830504635344,
+        "result": "awaiting_confirmation"
+      },
+      {
+        "keyframe": 71,
+        "anchor": 31,
+        "stamp_ns": 1609060492263694080,
+        "descriptor": 0.8860894875341614,
+        "overlap": 0.48466257668711654,
+        "rmse_m": 0.13994600336473223,
+        "information_ratio": 0.0161656582900823,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 71,
+        "anchor": 30,
+        "stamp_ns": 1609060492263694080,
+        "descriptor": 0.8100708528444991,
+        "overlap": 0.2852760736196319,
+        "rmse_m": 0.1350791186091778,
+        "information_ratio": 0.009088558861880765,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 71,
+        "anchor": 32,
+        "stamp_ns": 1609060492263694080,
+        "descriptor": 0.771111744361763,
+        "overlap": 0.5449871465295629,
+        "rmse_m": 0.14083637266391427,
+        "information_ratio": 0.019393953155339507,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 72,
+        "anchor": 32,
+        "stamp_ns": 1609060492745223936,
+        "descriptor": 0.8826721320674615,
+        "overlap": 0.5398457583547558,
+        "rmse_m": 0.12861257747266797,
+        "information_ratio": 0.016904217913543084,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 72,
+        "anchor": 31,
+        "stamp_ns": 1609060492745223936,
+        "descriptor": 0.8486616718138462,
+        "overlap": 0.5059523809523809,
+        "rmse_m": 0.13782124281050293,
+        "information_ratio": 0.016908170592851556,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 72,
+        "anchor": 30,
+        "stamp_ns": 1609060492745223936,
+        "descriptor": 0.7147537580389889,
+        "overlap": 0.3005952380952381,
+        "rmse_m": 0.13638082236922527,
+        "information_ratio": 0.008158032076479532,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 73,
+        "anchor": 32,
+        "stamp_ns": 1609060493364176640,
+        "descriptor": 0.8477386124759951,
+        "overlap": 0.6384039900249376,
+        "rmse_m": 0.12334731064472076,
+        "information_ratio": 0.01706069000433927,
+        "result": "awaiting_confirmation"
+      },
+      {
+        "keyframe": 73,
+        "anchor": 31,
+        "stamp_ns": 1609060493364176640,
+        "descriptor": 0.727786285269245,
+        "overlap": 0.4513715710723192,
+        "rmse_m": 0.13234600725859266,
+        "information_ratio": 0.021176036191310046,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 73,
+        "anchor": 30,
+        "stamp_ns": 1609060493364176640,
+        "descriptor": 0.6877865742684578,
+        "overlap": 0.29177057356608477,
+        "rmse_m": 0.1401902499985683,
+        "information_ratio": 0.012168490287500675,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 74,
+        "anchor": 27,
+        "stamp_ns": 1609060493844715520,
+        "descriptor": 0.805626827196021,
+        "overlap": 0.5826972010178118,
+        "rmse_m": 0.12601681197908943,
+        "information_ratio": 0.008710848714735346,
+        "result": "awaiting_confirmation"
+      },
+      {
+        "keyframe": 74,
+        "anchor": 32,
+        "stamp_ns": 1609060493844715520,
+        "descriptor": 0.744863696567137,
+        "overlap": 0.5809768637532133,
+        "rmse_m": 0.1265391430941039,
+        "information_ratio": 0.016354359545201966,
+        "result": "verified"
+      },
+      {
+        "keyframe": 75,
+        "anchor": 27,
+        "stamp_ns": 1609060494257202432,
+        "descriptor": 0.8415696368701933,
+        "overlap": 0.6564885496183206,
+        "rmse_m": 0.13529932160788272,
+        "information_ratio": 0.009565639436523905,
+        "result": "registration_error"
+      },
+      {
+        "keyframe": 75,
+        "anchor": 26,
+        "stamp_ns": 1609060494257202432,
+        "descriptor": 0.8294515866518906,
+        "overlap": 0.6463104325699746,
+        "rmse_m": 0.13171866763127765,
+        "information_ratio": 0.004771582360105446,
+        "result": "registration_error"
+      },
+      {
+        "keyframe": 75,
+        "anchor": 28,
+        "stamp_ns": 1609060494257202432,
+        "descriptor": 0.740305191932015,
+        "overlap": 0.55470737913486,
+        "rmse_m": 0.1279919784705441,
+        "information_ratio": 0.004577827766326174,
+        "result": "accepted",
+        "revision": 1,
+        "map_correction": [
+          -0.22667106366599166,
+          -0.0361950755945899,
+          0.013293945803799279,
+          0.0034728690431649056
+        ],
+        "map_jump_m": 0.2420123629160948,
+        "odom_pose_before": [
+          1.2775505381120393,
+          3.7056559015526775,
+          -3.056807826081871,
+          -1.5663599263880403
+        ],
+        "odom_pose_after": [
+          1.2775505381120393,
+          3.7056559015526775,
+          -3.056807826081871,
+          -1.5663599263880403
+        ]
+      },
+      {
+        "keyframe": 80,
+        "anchor": 6,
+        "stamp_ns": 1609060496044993280,
+        "descriptor": 0.7470604337378971,
+        "overlap": 0.27384615384615385,
+        "rmse_m": 0.13521954093033806,
+        "information_ratio": 0.004609008571279049,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 80,
+        "anchor": 5,
+        "stamp_ns": 1609060496044993280,
+        "descriptor": 0.695592539488497,
+        "overlap": 0.24615384615384617,
+        "rmse_m": 0.14119453165355722,
+        "information_ratio": 0.00469818512736192,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 80,
+        "anchor": 4,
+        "stamp_ns": 1609060496044993280,
+        "descriptor": 0.6253665801060928,
+        "overlap": 0.27384615384615385,
+        "rmse_m": 0.1482848121773605,
+        "information_ratio": 0.004989383635208057,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 81,
+        "anchor": 6,
+        "stamp_ns": 1609060496354996480,
+        "descriptor": 0.8326536071263152,
+        "overlap": 0.2966666666666667,
+        "rmse_m": 0.13466074934375247,
+        "information_ratio": 0.0041719883166176615,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 81,
+        "anchor": 5,
+        "stamp_ns": 1609060496354996480,
+        "descriptor": 0.7731450279271013,
+        "overlap": 0.27,
+        "rmse_m": 0.13136804570478447,
+        "information_ratio": 0.004133392447294634,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 81,
+        "anchor": 4,
+        "stamp_ns": 1609060496354996480,
+        "descriptor": 0.6503060371788312,
+        "overlap": 0.25333333333333335,
+        "rmse_m": 0.15114438992996362,
+        "information_ratio": 0.004022442278824496,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 82,
+        "anchor": 6,
+        "stamp_ns": 1609060496766679552,
+        "descriptor": 0.7843443101550526,
+        "overlap": 0.3568627450980392,
+        "rmse_m": 0.12816187605826218,
+        "information_ratio": 0.003591400097780821,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 82,
+        "anchor": 5,
+        "stamp_ns": 1609060496766679552,
+        "descriptor": 0.7615096960801717,
+        "overlap": 0.36470588235294116,
+        "rmse_m": 0.13921939933364627,
+        "information_ratio": 0.0037724135627389753,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 82,
+        "anchor": 4,
+        "stamp_ns": 1609060496766679552,
+        "descriptor": 0.709055225329542,
+        "overlap": 0.30980392156862746,
+        "rmse_m": 0.13940800370635595,
+        "information_ratio": 0.0038610874792727617,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 83,
+        "anchor": 6,
+        "stamp_ns": 1609060497248854528,
+        "descriptor": 0.8446737900752561,
+        "overlap": 0.3933649289099526,
+        "rmse_m": 0.11558022186929715,
+        "information_ratio": 0.0047800939538657,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 83,
+        "anchor": 5,
+        "stamp_ns": 1609060497248854528,
+        "descriptor": 0.7863215819419198,
+        "overlap": 0.3175355450236967,
+        "rmse_m": 0.13585988561115714,
+        "information_ratio": 0.0021927905698891107,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 83,
+        "anchor": 4,
+        "stamp_ns": 1609060497248854528,
+        "descriptor": 0.6633383863442952,
+        "overlap": 0.2843601895734597,
+        "rmse_m": 0.13702359937908826,
+        "information_ratio": 0.0035937983546045567,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 84,
+        "anchor": 6,
+        "stamp_ns": 1609060497867009792,
+        "descriptor": 0.660635966265889,
+        "overlap": 0.34134615384615385,
+        "rmse_m": 0.12429475158406735,
+        "information_ratio": 0.006152099240084826,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 84,
+        "anchor": 5,
+        "stamp_ns": 1609060497867009792,
+        "descriptor": 0.6223415509223954,
+        "overlap": 0,
+        "rmse_m": null,
+        "information_ratio": 0.0008221230200875829,
+        "result": "few_correspondences"
+      },
+      {
+        "keyframe": 88,
+        "anchor": 9,
+        "stamp_ns": 1609060500067400448,
+        "descriptor": 0.8595667247573562,
+        "overlap": 0.5825688073394495,
+        "rmse_m": 0.13869934343786755,
+        "information_ratio": 0.015408854913447309,
+        "result": "registration_error"
+      },
+      {
+        "keyframe": 88,
+        "anchor": 8,
+        "stamp_ns": 1609060500067400448,
+        "descriptor": 0.8530456718887616,
+        "overlap": 0.5412844036697247,
+        "rmse_m": 0.14540333476916031,
+        "information_ratio": 0.0034411735858365876,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 88,
+        "anchor": 10,
+        "stamp_ns": 1609060500067400448,
+        "descriptor": 0.8358502125292363,
+        "overlap": 0.5617977528089888,
+        "rmse_m": 0.12565493340017592,
+        "information_ratio": 0.012206436144146909,
+        "result": "awaiting_confirmation"
+      },
+      {
+        "keyframe": 89,
+        "anchor": 8,
+        "stamp_ns": 1609060500548661504,
+        "descriptor": 0.8040537906772567,
+        "overlap": 0.5373831775700935,
+        "rmse_m": 0.12990473374545705,
+        "information_ratio": 0.0032754036357625052,
+        "result": "overlap"
+      },
+      {
+        "keyframe": 89,
+        "anchor": 9,
+        "stamp_ns": 1609060500548661504,
+        "descriptor": 0.7984400120379462,
+        "overlap": 0.602803738317757,
+        "rmse_m": 0.1286963225108459,
+        "information_ratio": 0.006491698817278771,
+        "result": "accepted",
+        "revision": 2,
+        "map_correction": [
+          -0.38125677081923587,
+          -0.05112115446866383,
+          -0.10068291403855634,
+          0.0066947000031367665
+        ],
+        "map_jump_m": 0.18233405217665646,
+        "odom_pose_before": [
+          -0.13743124155968495,
+          -4.062497368087151,
+          -2.91515284333185,
+          -1.6508379831599351
+        ],
+        "odom_pose_after": [
+          -0.13743124155968495,
+          -4.062497368087151,
+          -2.91515284333185,
+          -1.6508379831599351
+        ]
+      },
+      {
+        "keyframe": 89,
+        "anchor": 10,
+        "stamp_ns": 1609060500548661504,
+        "descriptor": 0.7835849945304328,
+        "overlap": 0.5543071161048689,
+        "rmse_m": 0.12998604186875626,
+        "information_ratio": 0.002984253721413158,
+        "result": "verified"
+      },
+      {
+        "keyframe": 89,
+        "anchor": 7,
+        "stamp_ns": 1609060500548661504,
+        "descriptor": 0.7023027444864297,
+        "overlap": 0.4252336448598131,
+        "rmse_m": 0.1275721521532528,
+        "information_ratio": 0.0033913509305685615,
+        "result": "overlap"
+      }
+    ],
+    "injected_end_drift_xyz_yaw": [
+      0.5,
+      0.25,
+      0.05,
+      0.02
+    ],
+    "odometry": {
+      "odometry_poses": 1606,
+      "duration_s": 180.79591131210327,
+      "gt_samples": 2990,
+      "matched_samples": 2779,
+      "displacement_pairs": 2282,
+      "odometry_max_gap_s": 0.6875391006469727,
+      "ate_rmse_m": 0.199862539765524,
+      "ate_p95_m": 0.31623934183722985,
+      "displacement_rmse_1s_m": 0.07053182683621048
+    },
+    "optimized": {
+      "odometry_poses": 1606,
+      "duration_s": 180.79591131210327,
+      "gt_samples": 2990,
+      "matched_samples": 2779,
+      "displacement_pairs": 2282,
+      "odometry_max_gap_s": 0.6875391006469727,
+      "ate_rmse_m": 0.143319823354227,
+      "ate_p95_m": 0.20688973867366528,
+      "displacement_rmse_1s_m": 0.07018377107701863
+    }
+  }
+}

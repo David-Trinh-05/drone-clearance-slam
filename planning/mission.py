@@ -32,22 +32,33 @@ class WarehousePlanner:
         self.updated_at = -float("inf")
         self.field = None
         self.field_version = -1
+        self.last_scan_received_ns = None
+        self.loop_graph = None
+        self.last_integrate_ms = None
 
     def start_mapping(self):
+        if self.loop_graph:
+            self.loop_graph.start()
         self.map.evidence.fill(0)
         self.map.last_hit_ns.fill(0)
         self.map.updates += 1
         self.updated_at = -float("inf")
+        self.last_scan_received_ns = None
 
-    def observe(self, stamp, cloud, position, attitude):
+    def observe(self, stamp, cloud, position, attitude, received_ns):
         if stamp - self.last_scan < 300_000_000:
             return
+        start = time.monotonic_ns()
         rotation = Rotation.from_quat([attitude.x, attitude.y, attitude.z, attitude.w])
         # The lidar is 12 cm above the IMU with aligned axes.
         sensor = np.array(position) + rotation.apply([0, 0, 0.12])
         self.map.integrate(sensor, sensor + rotation.apply(cloud[::3]), stamp)
         self.last_scan = stamp
         self.updated_at = time.monotonic()
+        self.last_scan_received_ns = received_ns
+        self.last_integrate_ms = (time.monotonic_ns() - start) / 1e6
+        if self.loop_graph:
+            self.loop_graph.observe(stamp, cloud, position, attitude)
 
     def save_map(self):
         field = self.map.snapshot()
@@ -97,9 +108,29 @@ class WarehousePlanner:
         altitude_bias = 0.0
         previous_update = time.monotonic()
         progress_at = time.monotonic()
+        stale_since = None
         while time.monotonic() < end:
-            position = np.asarray(feedback.position())
+            sample = feedback.position(allow_stale=True)
             now = time.monotonic()
+            if sample is None:
+                await drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
+                if stale_since is None:
+                    stale_since = now
+                    log.write(json.dumps(dict(event="odometry_stale", stamp_ns=feedback.stamp)) + "\n")
+                    log.flush()
+                if now - stale_since >= 3.0:
+                    raise RuntimeError("FAST-LIO odometry unavailable after bounded hold")
+                await asyncio.sleep(0.05)
+                continue
+            if stale_since is not None:
+                log.write(json.dumps(dict(event="odometry_recovered", stamp_ns=feedback.stamp,
+                                          hold_wall_s=now-stale_since)) + "\n")
+                log.flush()
+                stale_since = None
+                progress_at = now
+                hold_position = None
+                replan = 0
+            position = np.asarray(sample)
             if np.linalg.norm(goal - position) < 0.035:
                 await drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
                 return
@@ -123,11 +154,18 @@ class WarehousePlanner:
                 if result:
                     hold_position = None
                 record = dict(map_updates=self.map.updates, scan_stamp_ns=self.last_scan,
+                              pose_stamp_ns=feedback.stamp,
                               start_enu=position.tolist(), goal_enu=goal.tolist(),
                               target_enu=target.tolist(),
                               elapsed_ms=1000 * (time.monotonic() - start),
                               status="goal" if result and result.reaches_goal else "partial" if result else "hold",
-                              expanded=result.expanded if result else 0)
+                              expanded=result.expanded if result else 0,
+                              map_integration_ms=self.last_integrate_ms,
+                              mapped_scan_age_sim_ms=(feedback.stamp - self.last_scan) / 1e6
+                              if self.last_scan_received_ns is not None else None)
+                if self.loop_graph:
+                    revision, transform = self.loop_graph.latest
+                    record.update(loop_revision=revision, map_from_odom=transform.tolist())
                 if self.calibration:
                     record["body_check"] = body_check
                 if result:
@@ -142,8 +180,13 @@ class WarehousePlanner:
             # bounded outer-loop altitude correction independent of x/y error.
             altitude_bias = float(np.clip(altitude_bias + 0.4 * delta[2] * dt, -0.30, 0.30))
             up = float(np.clip(1.4 * delta[2] + altitude_bias, -0.55, 0.55))
+            dispatch = time.monotonic_ns()
             await drone.offboard.set_velocity_ned(VelocityNedYaw(north, east, -up, 0))
             if record:
+                ack = time.monotonic_ns()
+                record["setpoint_rpc_ms"] = (ack - dispatch) / 1e6
+                record["scan_reception_to_dispatch_ms"] = (dispatch - self.last_scan_received_ns) / 1e6 \
+                    if self.last_scan_received_ns is not None else None
                 record["setpoint_ned_m_s"] = [north, east, -up]
                 log.write(json.dumps(record, separators=(",", ":")) + "\n")
                 log.flush()

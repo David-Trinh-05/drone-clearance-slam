@@ -3,6 +3,7 @@ import numpy as np
 import rclpy
 from gz.msgs10.laserscan_pb2 import LaserScan
 from gz.transport13 import Node
+from rclpy.executors import ExternalShutdownException
 from sensor_msgs.msg import PointCloud2, PointField
 
 LAYOUT = np.dtype([("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("intensity", "<f4"),
@@ -49,6 +50,14 @@ if __name__ == "__main__":
     def publish(scan):
         if rclpy.ok():
             publisher.publish(cloud(scan))
-    if not transport.subscribe(LaserScan, "/warehouse/lidar", publish):
+    topic = "/warehouse/lidar"
+    if not transport.subscribe(LaserScan, topic, publish):
         raise RuntimeError("Could not subscribe to Gazebo lidar")
-    rclpy.spin(node)
+    try:
+        rclpy.spin(node)
+    except (ExternalShutdownException, KeyboardInterrupt):
+        pass
+    finally:
+        transport.unsubscribe(topic)
+        node.destroy_node()
+        rclpy.try_shutdown()

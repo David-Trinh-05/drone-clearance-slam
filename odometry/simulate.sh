@@ -12,6 +12,10 @@ if [[ -n ${CLEARANCE_CALIBRATION:-} ]]; then
     calibration=$(realpath "$CLEARANCE_CALIBRATION")
     [[ ${ONLINE_PLAN:-0} == 1 ]] || { echo "CLEARANCE_CALIBRATION requires ONLINE_PLAN=1" >&2; exit 2; }
 fi
+if [[ ${LOOP_CLOSURE:-0} == 1 && ${ONLINE_PLAN:-0} != 1 ]]; then
+    echo "LOOP_CLOSURE requires ONLINE_PLAN=1" >&2
+    exit 2
+fi
 mkdir "$directory"
 cd "$directory"
 
@@ -31,6 +35,16 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+if [[ ${PROFILE_CPU_WORKERS:-0} != 0 ]]; then
+    python3 "$project/slam/load.py" "$PROFILE_CPU_WORKERS" >cpu-load.jsonl 2>&1 &
+    pids+=("$!")
+    for attempt in {1..15}; do
+        if grep -q '"event": "start"' cpu-load.jsonl; then break; fi
+        kill -0 "${pids[0]}"
+        sleep 1
+    done
+    grep -q '"event": "start"' cpu-load.jsonl
+fi
 gz sim -s -r warehouse.sdf >gazebo.log 2>&1 &
 pids+=("$!")
 for attempt in {1..30}; do
@@ -41,10 +55,11 @@ gz topic -l | grep -qx /world/warehouse/clock
 build="$px4/build/px4_sitl_default"
 PX4_GZ_STANDALONE=1 PX4_SYS_AUTOSTART=4001 PX4_SIM_MODEL=gz_x500 PX4_GZ_WORLD=warehouse \
     "$build/bin/px4" -d "$build/etc" >px4.log 2>&1 &
-pids+=("$!")
+px4_pid=$!
+pids+=("$px4_pid")
 for attempt in {1..60}; do
     if grep -q 'Ready for takeoff' px4.log; then break; fi
-    kill -0 "${pids[1]}"
+    kill -0 "$px4_pid"
     sleep 1
 done
 grep -q 'Ready for takeoff' px4.log
@@ -66,6 +81,7 @@ flight_args=(--mavsdk-server 127.0.0.1)
 accept_args=()
 if [[ ${ONLINE_PLAN:-0} == 1 ]]; then
     flight_args+=(--plan .)
+    if [[ ${LOOP_CLOSURE:-0} == 1 ]]; then flight_args+=(--loop-closure); fi
     if [[ -n ${calibration:-} ]]; then flight_args+=(--clearance-calibration "$calibration"); fi
     accept_args+=(0.04)
 fi
