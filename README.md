@@ -78,4 +78,13 @@ node sim/test.cjs
 python -m portfolio.verify
 ```
 
-The [reproduction guide](REPRODUCE.md) covers simulator setup, dataset conversion, benchmark seeds and video generation. Flight acceptance covers the wide warehouse mission in SITL. The virtual rig assumes the documented X500 sensor mounting and a known spawn frame. Unknown space inside the full swept envelope, map ageing beyond the calibrated domain and transfer to hardware remain open validation questions.
+The [reproduction guide](REPRODUCE.md) covers simulator setup, dataset conversion, benchmark seeds and video generation.
+
+## Limitations
+
+- Simulation and replay only. No real drone has flown this stack.
+- Closed-loop results come from PX4 SITL, one flight per condition (nominal and CPU load), on the wide warehouse route only.
+- The real-data test is a LiDAR replay of NTU VIRAL `eee_03`, not a flight. With the recorded odometry, loop closure made ATE RMSE worse (11.7 → 14.4 cm); it helped only with injected drift.
+- On the 512-mission clearance benchmark, adaptive margins did no better than a fixed 5 cm margin (303 missions and 4 violations each).
+- At the narrow-aisle entrance the map predicted −20.4 cm clearance where the real geometry gives +12.0 cm, so the planner rejects a feasible segment.
+- The virtual rig assumes the documented X500 sensor mounting and a known spawn frame. Unknown space inside the swept envelope and map ageing beyond the calibrated domain are not validated.
