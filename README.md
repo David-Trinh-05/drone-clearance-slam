@@ -59,6 +59,8 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 Two loop edges were accepted on each replay of NTU VIRAL `eee_03`. With injected drift, ATE RMSE fell from **20.0 to 14.3 cm**, a **28% reduction**. With the recorded odometry it rose from **11.7 to 14.4 cm**. Both comparisons use the same Leica prism compensation and rigid alignment. [Replay report](results/slam/replay-profile.json) · [NTU VIRAL](https://ntu-aris.github.io/ntu_viral_dataset/)
 
+[**Which loop changed the trajectory?**](docs/loop-ablation.md) On recorded odometry, keeping edge 26–78 alone raised RMSE to 16.03 cm. Keeping 32–73 alone gave 12.54 cm. The study tests all four subsets per input and includes error traces and a reproduction command.
+
 ### Clearance benchmark and failure analysis
 
 On 512 held-out analytical missions, adaptive and fixed 5 cm margins each reached **303 missions with 4 violations** of the 4 cm clearance threshold. The density-and-age model achieved **96.0%** empirical lower-bound coverage on eligible candidates. [Benchmark](results/clearance/benchmark.json) · [Trade-off plot](results/clearance/tradeoff.png)

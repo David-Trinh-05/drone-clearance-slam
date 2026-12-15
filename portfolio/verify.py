@@ -1,5 +1,6 @@
 """Verify portfolio claims against archived trajectories and telemetry."""
 import argparse
+import csv
 from collections import Counter
 import gzip
 import hashlib
@@ -56,6 +57,29 @@ def check(path, label, profile):
     print(f"{label}: {len(plans)} decisions, {len(events)} loop edges, {clearance.lower:.3f} m bound")
 
 
+def verify_ablation(path, replay):
+    with path.open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    by_case = {(r["condition"], r["loops"]): r for r in rows}
+    assert len(by_case) == len(rows) == 8
+    metrics = ("ate_rmse_m", "ate_p95_m", "displacement_rmse_1s_m")
+    for condition in ("recorded", "drift"):
+        original = replay[condition]
+        a, b = [f"{e['anchor']}-{e['keyframe']}" for e in original["candidates"]
+                if e["result"] == "accepted"]
+        for subset, edges in (("none", ""), ("A", a), ("B", b), ("AB", a + " " + b)):
+            row = by_case[condition, subset]
+            assert row["edges"] == edges
+            assert int(row["keyframes"]) == original["keyframes"]
+            assert int(row["matches"]) == original["odometry"]["matched_samples"]
+            assert int(row["pairs_1s"]) == original["odometry"]["displacement_pairs"]
+            values = np.array([float(row[k]) for k in metrics])
+            assert np.all(np.isfinite(values) & (values >= 0))
+            if subset in ("none", "AB"):
+                endpoint = original["odometry" if subset == "none" else "optimized"]
+                np.testing.assert_allclose(values, [endpoint[k] for k in metrics], atol=1e-7, rtol=0)
+
+
 def verify(root):
     receipts = root / "results/slam"
     profile = json.loads((receipts / "flight-profile.json").read_text())
@@ -69,6 +93,7 @@ def verify(root):
     assert any(np.allclose(e["map_correction"][:3], witness["position_xyz"], atol=1e-9)
                for e in profile["loaded"]["accepted_loops"])
     replay = json.loads((receipts / "replay-profile.json").read_text())
+    verify_ablation(receipts / "loop-ablation.csv", replay)
     digest = hashlib.sha256((root / "results/odometry/eee_03.csv").read_bytes()).hexdigest()
     assert replay["odometry_csv_sha256"] == digest
     for label in ("recorded","drift"):
@@ -79,7 +104,7 @@ def verify(root):
     benchmark = json.loads((root / "results/clearance/benchmark.json").read_text())
     assert benchmark["calibrated"]["adaptive"]["missions"] == benchmark["fixed_match"]["missions"] == 512
     for name in ("warehouse-replay.png","warehouse-replay.mp4","warehouse-preview.gif",
-                 "warehouse-map.png","ntu-replay.png","latency.png"):
+                 "warehouse-map.png","loop-ablation.png","ntu-replay.png","latency.png"):
         assert (root / "media" / name).stat().st_size > 1000
 
 

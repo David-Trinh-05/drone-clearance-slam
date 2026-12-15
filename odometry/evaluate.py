@@ -70,7 +70,8 @@ def sensor_timing(bag):
     return result
 
 
-def evaluate(estimate, truth):
+def aligned_errors(estimate, truth):
+    """Return matched times and rigidly aligned position residuals in metres."""
     times = estimate[:, 0]
     prism = estimate[:, 1:4] + Rotation.from_quat(estimate[:, 4:]).apply(PRISM_IN_BODY)
     j = np.searchsorted(times, truth[:, 0]).clip(1, len(times) - 1)
@@ -85,6 +86,12 @@ def evaluate(estimate, truth):
     u, _, vt = np.linalg.svd(x.T @ y)
     correction = np.diag([1., 1., np.linalg.det(u @ vt)])
     err = x @ u @ correction @ vt - y
+    return t, err
+
+
+def evaluate(estimate, truth):
+    times = estimate[:, 0]
+    t, err = aligned_errors(estimate, truth)
     dist = np.linalg.norm(err, axis=1)
     # Compare displacement vectors one second apart within continuous tracked intervals.
     k = np.searchsorted(t, t + 1.).clip(1, len(t)-1)
