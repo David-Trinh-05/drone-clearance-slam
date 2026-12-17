@@ -1,0 +1,50 @@
+{
+  "frames": 97,
+  "supported": 96,
+  "eligible_pairs": 3524,
+  "supported_pairs": 3434,
+  "accepted": [
+    {
+      "start": 32,
+      "end": 73,
+      "prism_m": 0.9664934934663979
+    },
+    {
+      "start": 26,
+      "end": 78,
+      "prism_m": 0.8989276367536432
+    }
+  ],
+  "radii": [
+    {
+      "radius_m": 0.75,
+      "close_pairs": 19,
+      "revisit_frames": 10,
+      "accepted_supported": 2,
+      "close_accepted": 0,
+      "hits_by_frame": 0,
+      "precision": 0.0,
+      "frame_recall": 0.0
+    },
+    {
+      "radius_m": 1.25,
+      "close_pairs": 59,
+      "revisit_frames": 18,
+      "accepted_supported": 2,
+      "close_accepted": 2,
+      "hits_by_frame": 2,
+      "precision": 1.0,
+      "frame_recall": 0.1111111111111111
+    },
+    {
+      "radius_m": 1.75,
+      "close_pairs": 113,
+      "revisit_frames": 23,
+      "accepted_supported": 2,
+      "close_accepted": 2,
+      "hits_by_frame": 2,
+      "precision": 1.0,
+      "frame_recall": 0.08695652173913043
+    }
+  ]
+}

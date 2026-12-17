@@ -1,0 +1,195 @@
+#include "yaw_factor.hpp"
+#include <chrono>
+#include <ctime>
+#include <fstream>
+#include <gtsam/geometry/Pose3.h>
+#include <gtsam/nonlinear/ISAM2.h>
+#include <gtsam/nonlinear/LevenbergMarquardtOptimizer.h>
+#include <gtsam/slam/BetweenFactor.h>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <tbb/global_control.h>
+
+namespace {
+using namespace gtsam;
+using namespace clearance;
+using Clock = std::chrono::steady_clock;
+
+void require(bool value, const char *message) {
+  if (!value)
+    throw std::runtime_error(message);
+}
+void check() {
+  YawFactor factor(0, 1, State(.3, .4, -.5, .05), noiseModel::Unit::Create(4));
+  for (double yaw : {0., -2.7, 3.13}) {
+    State a(.5, -1, .6, yaw), b(2., 3., 4., -3.1);
+    Matrix ja, jb;
+    const auto r = factor.evaluateError(a, b, ja, jb);
+    require(yaw != 3.13 || std::abs(r[3]) < .01, "yaw wrap failed");
+    for (int k = 0; k < 4; k++) {
+      State d = State::Zero();
+      d[k] = 1e-6;
+      const Vector ca =
+          (factor.evaluateError(a + d, b) - factor.evaluateError(a - d, b)) /
+          2e-6;
+      const Vector cb =
+          (factor.evaluateError(a, b + d) - factor.evaluateError(a, b - d)) /
+          2e-6;
+      require((ca - ja.col(k)).norm() < 1e-8 && (cb - jb.col(k)).norm() < 1e-8,
+              "Jacobian mismatch");
+    }
+  }
+}
+
+Vector read(int count) {
+  Vector x(count);
+  for (auto &v : x)
+    require(bool(std::cin >> v) && std::isfinite(v), "invalid scalar");
+  return x;
+}
+Pose3 pose(const Vector &v) {
+  require(std::abs(v.tail(4).norm() - 1) < 1e-6, "non-unit quaternion");
+  return Pose3(Rot3::Quaternion(v[6], v[3], v[4], v[5]), v.head<3>());
+}
+SharedNoiseModel model(const Vector &sigma, const std::string &loss) {
+  require(sigma.minCoeff() > 0, "nonpositive standard deviation");
+  auto base = noiseModel::Diagonal::Sigmas(sigma);
+  if (loss == "cauchy")
+    return noiseModel::Robust::Create(noiseModel::mEstimator::Cauchy::Create(4),
+                                      base);
+  if (loss == "huber")
+    return noiseModel::Robust::Create(noiseModel::mEstimator::Huber::Create(4),
+                                      base);
+  require(loss == "gaussian", "unknown kernel");
+  return base;
+}
+
+struct Step {
+  Values seed;
+  NonlinearFactorGraph factors;
+};
+
+std::vector<Step> parse(bool full, const std::string &loss) {
+  int n, m;
+  require(bool(std::cin >> n >> m) && n >= 2 && n <= 100000 && m >= n - 1 &&
+              m <= 1000000,
+          "invalid graph size");
+  std::vector<Step> steps(n);
+  const int width = full ? 7 : 4;
+  for (int i = 0; i < n; i++) {
+    Vector v = read(width);
+    if (full)
+      steps[i].seed.insert(i, pose(v));
+    else
+      steps[i].seed.insert(i, State(v));
+    if (i == 0) {
+      auto prior = noiseModel::Isotropic::Sigma(full ? 6 : 4, 1e-6);
+      if (full)
+        steps[0].factors.addPrior(0, pose(v), prior);
+      else
+        steps[0].factors.addPrior(0, State(v), prior);
+    }
+  }
+  std::vector<bool> chain(n);
+  for (int e = 0; e < m; e++) {
+    int i, j, loop;
+    require(bool(std::cin >> i >> j >> loop) && i >= 0 && i < j && j < n &&
+                (loop == 0 || loop == 1),
+            "invalid edge");
+    if (!loop) {
+      require(i + 1 == j && !chain[j], "invalid chain");
+      chain[j] = true;
+    }
+    Vector z = read(width);
+    auto noise = model(read(full ? 6 : 4), loop ? loss : "gaussian");
+    if (full)
+      steps[j].factors.emplace_shared<BetweenFactor<Pose3>>(i, j, pose(z),
+                                                            noise);
+    else
+      steps[j].factors.emplace_shared<YawFactor>(i, j, State(z), noise);
+  }
+  std::string extra;
+  require(!(std::cin >> extra) && std::all_of(chain.begin() + 1, chain.end(),
+                                              [](bool b) { return b; }),
+          "trailing data or missing odometry");
+  return steps;
+}
+
+Values solve(const std::vector<Step> &steps, bool incremental) {
+  if (incremental) {
+    ISAM2Params p;
+    p.relinearizeSkip = 1;
+    p.relinearizeThreshold = 0.001;
+    ISAM2 smoother(p);
+    for (const auto &step : steps) {
+      smoother.update(step.factors, step.seed);
+      if (step.factors.size() > 1) {
+        for (int k = 0; k < 4; ++k)
+          smoother.update();
+      }
+    }
+    return smoother.calculateEstimate();
+  }
+  NonlinearFactorGraph graph;
+  Values initial;
+  for (const auto &step : steps) {
+    graph.push_back(step.factors);
+    initial.insert(step.seed);
+  }
+  return LevenbergMarquardtOptimizer(graph, initial).optimize();
+}
+
+long peak_kib() {
+  std::ifstream status("/proc/self/status");
+  std::string line;
+  while (std::getline(status, line))
+    if (line.rfind("VmHWM:", 0) == 0)
+      return std::stol(line.substr(6));
+  return -1;
+}
+} // namespace
+
+int main(int argc, char **argv) try {
+  tbb::global_control limit(tbb::global_control::max_allowed_parallelism, 1);
+  if (argc == 2 && std::string(argv[1]) == "check") {
+    check();
+    return 0;
+  }
+  require(argc == 5, "usage: clearance_graph yaw|se3 batch|isam2 "
+                     "gaussian|cauchy|huber repeats");
+  const std::string mode = argv[1], method = argv[2], loss = argv[3];
+  const int repeats = std::stoi(argv[4]);
+  require((mode == "yaw" || mode == "se3") &&
+              (method == "batch" || method == "isam2") && repeats >= 1 &&
+              repeats <= 1000,
+          "invalid settings");
+  const bool full = mode == "se3";
+  const auto steps = parse(full, loss);
+  std::cout << std::setprecision(17);
+  for (int k = 0; k < repeats; k++) {
+    const auto start = Clock::now();
+    const auto cpu = std::clock();
+    const Values output = solve(steps, method == "isam2");
+    double cpu_ms = 1000. * (std::clock() - cpu) / CLOCKS_PER_SEC;
+    double ms =
+        std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    std::cout << ms << " " << cpu_ms << " " << peak_kib() << "\n";
+    if (k == repeats - 1)
+      for (size_t i = 0; i < steps.size(); i++) {
+        if (full) {
+          const auto p = output.at<Pose3>(i);
+          std::cout << p.translation().transpose() << " "
+                    << p.rotation().toQuaternion().coeffs().transpose() << "\n";
+        } else {
+          auto v = output.at<State>(i);
+          v[3] = wrap(v[3]);
+          std::cout << v.transpose() << "\n";
+        }
+      }
+  }
+  return 0;
+} catch (const std::exception &ex) {
+  std::cerr << ex.what() << "\n";
+  return 1;
+}

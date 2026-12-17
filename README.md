@@ -55,6 +55,8 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 ### Real LiDAR replay
 
+**[C++ and GTSAM on two NTU VIRAL flights](docs/solver-study.md)** · I compared a custom 4-DoF factor with Pose3, batch optimization and iSAM2 across 238 configurations. With frozen loop measurements, both recordings showed higher error at zero added drift and lower error at the largest tested drift. [Inspect the solver](slam/gtsam/main.cpp) · [View the comparison](media/solver-study.png)
+
 ![ATE comparison for recorded and drift-injected NTU VIRAL odometry](media/ntu-replay.png)
 
 Two loop edges were accepted on each replay of NTU VIRAL `eee_03`. With injected drift, ATE RMSE fell from **20.0 to 14.3 cm**, a **28% reduction**. With the recorded odometry it rose from **11.7 to 14.4 cm**. Both comparisons use the same Leica prism compensation and rigid alignment. [Replay report](results/slam/replay-profile.json) · [NTU VIRAL](https://ntu-aris.github.io/ntu_viral_dataset/)

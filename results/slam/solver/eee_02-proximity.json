@@ -1,0 +1,60 @@
+{
+  "frames": 92,
+  "supported": 91,
+  "eligible_pairs": 3596,
+  "supported_pairs": 3509,
+  "accepted": [
+    {
+      "start": 5,
+      "end": 21,
+      "prism_m": 0.4315248892003091
+    },
+    {
+      "start": 9,
+      "end": 32,
+      "prism_m": 0.6451279746362525
+    },
+    {
+      "start": 32,
+      "end": 66,
+      "prism_m": 0.539525589803299
+    },
+    {
+      "start": 14,
+      "end": 71,
+      "prism_m": 0.5292722419174755
+    }
+  ],
+  "radii": [
+    {
+      "radius_m": 0.75,
+      "close_pairs": 49,
+      "revisit_frames": 22,
+      "accepted_supported": 4,
+      "close_accepted": 4,
+      "hits_by_frame": 4,
+      "precision": 1.0,
+      "frame_recall": 0.18181818181818182
+    },
+    {
+      "radius_m": 1.25,
+      "close_pairs": 117,
+      "revisit_frames": 31,
+      "accepted_supported": 4,
+      "close_accepted": 4,
+      "hits_by_frame": 4,
+      "precision": 1.0,
+      "frame_recall": 0.12903225806451613
+    },
+    {
+      "radius_m": 1.75,
+      "close_pairs": 179,
+      "revisit_frames": 35,
+      "accepted_supported": 4,
+      "close_accepted": 4,
+      "hits_by_frame": 4,
+      "precision": 1.0,
+      "frame_recall": 0.11428571428571428
+    }
+  ]
+}

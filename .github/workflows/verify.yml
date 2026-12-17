@@ -27,3 +27,26 @@ jobs:
           node sim/test.cjs
       - name: Re-score published flight recordings
         run: python -m portfolio.verify
+
+  native:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Install the native solver and numerical dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake g++ make ros-jazzy-gtsam libboost-all-dev libtbb-dev libeigen3-dev python3-scipy
+      - name: Verify Jacobians, synthetic constraints and recorded graphs
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          cmake -S slam/gtsam -B results_local/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build results_local/build
+          ctest --test-dir results_local/build --output-on-failure
+          python3 -m unittest slam.test_native_graph -v
