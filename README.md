@@ -53,6 +53,12 @@ Both wide-route trials reached all **7 waypoints**, returned within the 8 cm tol
 
 Replanning includes a map refresh when needed. Scan reception to dispatch includes waiting on and reusing observations, which accounts for much of the longer tail. These are single-flight measurements per condition. The final loaded loop was exported with the pose graph after the last planning decision. [Flight profile and raw evidence](results/slam/) · [Runtime plot](media/latency.png) · [Observed ROS TF correction](results/slam/tf-observed.json)
 
+### Offline planning on recorded simulation maps
+
+**[From an occupancy grid to a jerk-limited reference](docs/retiming.md)** · A direct crossing intersected a shelf. I connected 3D A* and the swept X500 check to ArcTempo, producing a **12.02 m** detour with a **33.90 s** reference time. A second map yielded only a partial path, so the offline pipeline withheld timing.
+
+[![Checked route on a saved occupancy map and the planned speed through the turn](media/retiming.png)](docs/retiming.md)
+
 ### Real LiDAR replay
 
 **[C++ and GTSAM on two NTU VIRAL flights](docs/solver-study.md)** · I compared a custom 4-DoF factor with Pose3, batch optimization and iSAM2 across 238 configurations. With frozen loop measurements, both recordings showed higher error at zero added drift and lower error at the largest tested drift. [Inspect the solver](slam/gtsam/main.cpp) · [View the comparison](media/solver-study.png)
