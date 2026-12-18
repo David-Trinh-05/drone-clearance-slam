@@ -2,6 +2,8 @@
 
 Start with the [project overview](README.md) for the recorded flight, measured results and architecture. Commands run from the repository root unless a block changes directories.
 
+For the offline research experiments, start with [frozen loop comparisons](docs/solver-study.md#reproduce), [single-loop faults](docs/loop-stress.md#reproduce) or [the evo timing benchmark](docs/upstream/README.md#reproduce).
+
 ## Weeks 1–2 · Warehouse reference flight
 
 A quadrotor travels to an inspection waypoint and returns. Two routes share the same start, goal and altitude. The scorer and Gazebo world generator share the same rack and wall dimensions. All coordinates use Gazebo ENU in metres.

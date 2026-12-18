@@ -23,7 +23,7 @@ jobs:
         run: python -m pip install numpy==1.26.4 scipy==1.11.4 mavsdk==3.17.4
       - name: Check geometry, registration and flight control
         run: |
-          python -m unittest planning.test_voxel planning.test_clearance planning.test_retime slam.test_slam slam.test_control -v
+          python -m unittest planning.test_voxel planning.test_clearance planning.test_retime slam.test_loop_stress slam.test_slam slam.test_control -v
           node sim/test.cjs
       - name: Re-score published flight recordings
         run: python -m portfolio.verify

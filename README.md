@@ -61,6 +61,10 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 ### Real LiDAR replay
 
+**[Can a pose graph absorb a bad loop?](docs/loop-stress.md)** · I biased one accepted measurement at a time in two recorded graphs. A covariance gate rejected 47 of 96 synthetic 2 m faults but missed all 96 at 1 m. The study includes [1,164 solver results](results/slam/stress/) and [regression tests](slam/test_loop_stress.py). The gate remains offline.
+
+**[Trajectory evaluation tooling](docs/upstream/README.md)** · A proposed optimization for evo's path-distance filter preserved every pose pair on six recorded-path configurations. The patch and timing trials are available for review. No upstream PR has been submitted.
+
 **[C++ and GTSAM on two NTU VIRAL flights](docs/solver-study.md)** · I compared a custom 4-DoF factor with Pose3, batch optimization and iSAM2 across 238 configurations. With frozen loop measurements, both recordings showed higher error at zero added drift and lower error at the largest tested drift. [Inspect the solver](slam/gtsam/main.cpp) · [View the comparison](media/solver-study.png)
 
 ![ATE comparison for recorded and drift-injected NTU VIRAL odometry](media/ntu-replay.png)
