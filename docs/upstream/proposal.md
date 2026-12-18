@@ -1,19 +1,21 @@
-# Speed up all-pairs path-distance filtering while preserving first matches
+# Speed up all-pairs path-distance matching while preserving first minima
 
 Draft for human review. No PR has been sent.
 
 ## Motivation
 
-I am evaluating recorded UAV trajectories at several travel distances. The current all-pairs path filter computes every remaining distance for every starting pose. For 2,757 poses on NTU VIRAL eee_02, the 5 m filter took a median of 25.09 ms per call on my test host.
+I compare relative pose errors at different travel distances on UAV trajectories. At 5 m on NTU VIRAL eee_02, the current path filter scans the remaining trajectory for every starting pose. On my host this took a median of 17.93 ms per call over 2,757 poses.
 
 ## Change
 
-Use batched binary search for the first endpoint at or above the target distance, compare its predecessor, and resolve tied runs to the earliest valid endpoint. Keep the comparison in the original subtraction order and leave consecutive mode unchanged. The tradeoff is additional array operations and more code to handle ties.
+For finite inputs, search the nondecreasing signed distance errors in batches. Compare the two bracketing candidates and recover the earliest minimizer in a tied run. Keep the subtraction order, the inclusive tolerance boundary and the existing scan for non-finite inputs. Consecutive mode is untouched.
+
+The tradeoff is extra helper code and array allocation. The four-pose case took 0.053 ms instead of 0.025 ms. On the 5 m UAV example the new filter took 1.82 ms with the same 2,537 pairs. These are medians of 20 calls to the filter alone.
 
 ## Verification
 
-On that 5 m case the proposed filter took 2.79 ms and returned the same 2,537 pairs. All six recorded-path configurations and 1,000 randomized paths matched the original index lists. The [benchmark and exact commands](README.md) cover the filter in isolation. Two unit tests cover plateaus, midpoint ties, large targets, and comparison to exhaustive search. All 148 unit tests and targeted path-distance RPE checks on four bundled datasets passed. A full upstream smoke sweep is still unverified.
+The patch adds four regression tests. All 150 unit tests passed locally, along with all three upstream smoke scripts and ROS 2 Jazzy TF cases. A separate comparison against d50976e matched all 10,561 cases on NumPy 1.26.4 and 2.5.5. Saved RPE arrays and statistics matched byte for byte across four bundled fixtures. [Reproducer and raw timing data](https://github.com/David-Trinh-05/drone-clearance-slam/tree/main/docs/upstream)
 
 ## Disclosure
 
-The implementation, regression tests and this draft were AI-generated. The measurements were run locally.
+AI generated the implementation, regression tests and draft text. Measurements were executed locally.

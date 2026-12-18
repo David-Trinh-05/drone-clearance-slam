@@ -1,62 +1,75 @@
 diff --git a/evo/core/filters.py b/evo/core/filters.py
-index b603298..f3367f7 100644
+index b603298..9ea1f81 100644
 --- a/evo/core/filters.py
 +++ b/evo/core/filters.py
-@@ -88,11 +88,40 @@ def filter_pairs_by_path(
-         distances = geometry.accumulated_distances(positions)
--        for i in range(distances.size - 1):
--            offset = i + 1
--            distances_from_here = distances[offset:] - distances[i]
--            candidate_index = int(
--                np.argmin(np.abs(distances_from_here - delta))
--            )
--            if np.abs(distances_from_here[candidate_index] - delta) > tol:
--                continue
--            id_pairs.append((i, candidate_index + offset))
-+        # Each suffix has non-decreasing signed errors. Find the first
-+        # non-negative one in O(n log n), keeping the original subtraction
-+        # order so rounding at a tolerance boundary stays the same.
-+        starts = np.arange(distances.size - 1)
+@@ -65,6 +65,46 @@ def filter_pairs_by_index(
+     return id_pairs
+
+
++def _nearest_path_pairs(
++    distances: np.ndarray, delta: float, tol: float
++) -> IdPairs:
++    """Find the first closest later endpoint on each finite path suffix."""
++
++    def lower_bound(
++        starts: np.ndarray, target: float | np.ndarray
++    ) -> np.ndarray:
++        # First signed error >= target, clamped to the final endpoint.
++        # Keep the original subtraction order at floating-point boundaries.
 +        lo = starts + 1
 +        hi = np.full_like(lo, distances.size - 1)
 +        while np.any(lo < hi):
 +            mid = (lo + hi) // 2
-+            below = distances[mid] - distances[starts] < delta
++            below = distances[mid] - distances[starts] - delta < target
 +            lo = np.where(below & (lo < hi), mid + 1, lo)
 +            hi = np.where(below, hi, mid)
++        return lo
 +
-+        right = lo
-+        left = np.maximum(starts + 1, right - 1)
-+        left_err = np.abs(distances[left] - distances[starts] - delta)
-+        right_err = np.abs(distances[right] - distances[starts] - delta)
-+        best = np.where(left_err <= right_err, left, right)
-+        errors = np.minimum(left_err, right_err)
++    starts = np.arange(distances.size - 1)
++    right = lower_bound(starts, 0.0)
++    left = np.maximum(starts + 1, right - 1)
++    left_err = np.abs(distances[left] - distances[starts] - delta)
++    right_err = np.abs(distances[right] - distances[starts] - delta)
++    best = np.where(left_err <= right_err, left, right)
++    errors = np.minimum(left_err, right_err)
 +
-+        # Match argmin's first index even across stationary segments or
-+        # multiple distances that round to the same absolute error.
-+        tied = (best > starts + 1) & (
-+            np.abs(distances[best - 1] - distances[starts] - delta) == errors
-+        )
-+        lo = starts[tied] + 1
-+        hi = best[tied]
-+        while np.any(lo < hi):
-+            mid = (lo + hi) // 2
-+            err = np.abs(distances[mid] - distances[starts[tied]] - delta)
-+            earlier = err <= errors[tied]
-+            hi = np.where(earlier, mid, hi)
-+            lo = np.where(earlier, lo, mid + 1)
-+        best[tied] = lo
++    # Match argmin's first index on stationary or rounded plateaus.
++    # Signed errors are monotone, so the first minimum is the first
++    # endpoint with signed error >= -errors.
++    tied = (best > starts + 1) & (
++        np.abs(distances[best - 1] - distances[starts] - delta) == errors
++    )
++    if np.any(tied):
++        best[tied] = lower_bound(starts[tied], -errors[tied])
 +
-+        keep = errors <= tol
-+        id_pairs = list(
-+            zip(starts[keep].tolist(), best[keep].tolist(), strict=True)
-+        )
-     else:
++    keep = errors <= tol
++    return list(zip(starts[keep].tolist(), best[keep].tolist(), strict=True))
++
++
+ def filter_pairs_by_path(
+     poses: Sequence[SE3],
+     delta: float,
+@@ -86,6 +126,13 @@ def filter_pairs_by_path(
+     if all_pairs:
+         positions = np.array([pose[:3, 3] for pose in poses])
+         distances = geometry.accumulated_distances(positions)
++        if (
++            np.isfinite(distances).all()
++            and np.isfinite(delta)
++            and np.isfinite(tol)
++        ):
++            return _nearest_path_pairs(distances, delta, tol)
++        # Preserve NumPy argmin semantics for non-finite inputs.
+         for i in range(distances.size - 1):
+             offset = i + 1
+             distances_from_here = distances[offset:] - distances[i]
 diff --git a/test/test_filters.py b/test/test_filters.py
-index 1ed3d46..05a8276 100755
+index 1ed3d46..03a4f3f 100755
 --- a/test/test_filters.py
 +++ b/test/test_filters.py
-@@ -75,2 +75,35 @@ class TestFilterPairsByPath(unittest.TestCase):
+@@ -73,6 +73,59 @@ class TestFilterPairsByPath(unittest.TestCase):
+         )
+         self.assertEqual(id_pairs, [(0, 2), (2, 4)])
 
 +    def test_all_pairs_first_minimum(self):
 +        # Stationary poses, a midpoint tie and a target beyond the end.
@@ -91,4 +104,26 @@ index 1ed3d46..05a8276 100755
 +                expected,
 +            )
 +
++    def test_all_pairs_tolerance_boundary(self):
++        poses = POSES_1[:2]
++        for tol, expected in [
++            (math.nextafter(0.25, 0.0), []),
++            (0.25, [(0, 1)]),
++            (math.nextafter(0.25, 1.0), [(0, 1)]),
++        ]:
++            self.assertEqual(
++                filters.filter_pairs_by_path(poses, 0.75, tol, all_pairs=True),
++                expected,
++            )
++
++    def test_all_pairs_nonfinite_matches_argmin(self):
++        poses = [p.copy() for p in POSES_1]
++        poses[2][0, 3] = np.nan
++        self.assertEqual(
++            filters.filter_pairs_by_path(poses, 0.5, all_pairs=True),
++            [(0, 2), (1, 2), (2, 3)],
++        )
++
      def test_poses1_all_pairs(self):
+         target_path = 1.0
+         tol = 0.0

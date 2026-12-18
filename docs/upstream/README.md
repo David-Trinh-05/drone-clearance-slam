@@ -1,64 +1,71 @@
 # Faster path-distance pairing for evo
 
-**Local proposal, unsubmitted.** I tested a [patch with two regression tests](evo-path.patch) against [MichaelGrupp/evo at d50976e](https://github.com/MichaelGrupp/evo/tree/d50976ebc62cbcc8c962b1137ac02fb7e903b914). This page documents a separate tool experiment on the same FAST-LIO2 trajectories used in the [loop study](../loop-stress.md). It changes no dependency of the drone stack.
+**Proposed patch, pending human review.** No PR has been submitted. On the 5 m test for NTU VIRAL eee_02, the proposed filter selected the same 2,537 pairs in a median of **1.82 ms**, down from **17.93 ms**. The original was faster on a four-pose prefix. Timing covers only pose-pair selection.
+
+[Patch with four tests](evo-path.patch) · [Reference source](https://github.com/MichaelGrupp/evo/blob/d50976ebc62cbcc8c962b1137ac02fb7e903b914/evo/core/filters.py#L68) · [Proposed PR text](proposal.md) · [Run checks](verify.sh) · [CI](https://github.com/David-Trinh-05/drone-clearance-slam/actions/workflows/evo-check.yml)
 
 ## Why this operation?
 
-When evaluating drift over **metres travelled**, the same pair of timestamps can span very different distances on fast and slow flight segments. The path filter used by evo's relative pose error metric selects endpoints by accumulated distance. I wanted to repeat that selection at several scales while preserving exactly which poses are measured.
+For relative pose error (RPE) over metres travelled, equal time intervals can cover different distances. I wanted to compare several distance scales on the same two [NTU VIRAL](https://ntu-aris.github.io/ntu_viral_dataset/) recordings used in the [loop study](../loop-stress.md). This tool experiment uses their FAST-LIO2 position estimates independently of the drone's own evaluator.
 
-In `filter_pairs_by_path(..., all_pairs=True)`, the original implementation scans the entire remaining path for each start. It keeps the closest later endpoint if the distance error is within tolerance. The proposal uses a vectorized binary search on monotone cumulative distances, reducing worst-case work from quadratic to O(n log n) on finite paths. It retains the original subtraction order, compares the two bracketing candidates and searches backwards for the first equal minimum on plateaus. That last step matters when a vehicle stops or multiple errors round to the same value. Consecutive mode is unchanged.
+In `filter_pairs_by_path(..., all_pairs=True)`, evo scans every later pose for each start, selects the endpoint closest to the requested path distance and discards the pair if the absolute error exceeds tolerance. It returns at most one pair per start.
 
-## Recorded-path results
+### How the search preserves the first minimum
 
-I used the xyz columns of [eee_02](../../results/odometry/eee_02.csv) and [eee_03](../../results/odometry/eee_03.csv). Orientations are identity because this filter reads only translation. For each distance, the absolute tolerance was 10% of the requested distance. I compared the entire ordered index lists on every call. **All six matched**, as did 1,000 seeded synthetic paths including stationary intervals.
+For each start index i, the signed error `(d[j] - d[i]) - delta` is nondecreasing in j because cumulative distance cannot decrease. A batched binary search locates the first nonnegative error, clamping to the last endpoint if the target is out of reach. Compare that candidate with its predecessor, keeping j strictly greater than i.
+
+A tie can span more than two poses. On cumulative distances `[0, 1, 1, 1, 3]` with a 2 m target, every candidate from index 0 has the same absolute error. Choosing the immediate predecessor of index 4 gives index 3, while NumPy's argmin returns index 1. Whenever the previous candidate ties, a second search finds the first signed error at least as large as the negative minimum absolute error. This recovers the first minimizer even when rounding merges distinct errors.
+
+Both searches retain the original subtraction order. A prototype changed outputs on NaNs. The revised patch falls back to the original scan for non-finite distances, targets or tolerances. Finite paths take O(n log n) work and O(n) temporary space. The fallback remains quadratic. Consecutive mode is unchanged.
+
+## Recorded-path benchmark
+
+[Raw measurements and pair digests](trials.csv) · [Short prefixes](prefixes.csv) · [Benchmark code](benchmark.py)
 
 | Flight | Poses | Distance | Pairs | Original median ms | Proposed median ms | Ratio |
 |---|---:|---:|---:|---:|---:|---:|
-| eee_02 | 2,757 | 1 m | 2,505 | 25.392 | 2.765 | 9.18× |
-| eee_02 | 2,757 | 5 m | 2,537 | 25.089 | 2.790 | 8.99× |
-| eee_02 | 2,757 | 10 m | 2,494 | 23.255 | 2.669 | 8.71× |
-| eee_03 | 1,606 | 1 m | 1,498 | 11.302 | 1.687 | 6.70× |
-| eee_03 | 1,606 | 5 m | 1,466 | 11.981 | 1.435 | 8.35× |
-| eee_03 | 1,606 | 10 m | 1,427 | 11.587 | 1.343 | 8.63× |
+| [eee_02](../../results/odometry/eee_02.csv) | 2,757 | 1 m | 2,505 | 19.283 | 1.997 | 9.65× |
+| eee_02 | 2,757 | 5 m | 2,537 | 17.932 | 1.820 | 9.85× |
+| eee_02 | 2,757 | 10 m | 2,494 | 15.451 | 1.612 | 9.58× |
+| [eee_03](../../results/odometry/eee_03.csv) | 1,606 | 1 m | 1,498 | 8.135 | 1.016 | 8.01× |
+| eee_03 | 1,606 | 5 m | 1,466 | 8.164 | 1.028 | 7.94× |
+| eee_03 | 1,606 | 10 m | 1,427 | 8.626 | 1.114 | 7.74× |
 
-[Raw trials and pair digests](trials.csv) · [Benchmark](benchmark.py) · [Draft for review](proposal.md)
+The benchmark uses xyz positions and identity orientations. The absolute tolerance is 10% of the target distance. One warm-up and 20 timed calls per implementation alternate call order. Every ordered index list matched on every repetition. The benchmark also compares 1,000 seeded synthetic paths.
 
-Timings include the path filter only. Each implementation ran once to warm up and 20 timed calls per condition with alternating call order. I used Python 3.12.3, NumPy 2.5.5 and a shared i7-13700H. Host load affects timings. The ratios say nothing about end-to-end SLAM speed or accuracy. Small paths may see little benefit.
+For the first four poses of eee_02 the baseline took 0.0246 ms and the patch took 0.0529 ms. The two were close at 16 poses. These prefixes did not reach the 1 m target. The overhead of allocating arrays matters for short inputs. Measurements used a shared i7-13700H, Python 3.12.3 and NumPy 2.5.5. Host load affects timing, so CI verifies pair digests without imposing speed thresholds. The experiment makes no claim about total SLAM runtime.
 
-## Checks
+## Correctness
 
-- Upstream unit files `test/test_*.py` passed on the original revision (146 tests) and on a clean checkout with the patch (148 tests). Black and Ruff passed on both edited files.
-- The four `evo_rpe` commands below produced identical printed statistics before and after patching. Translation RMSE was 0.010887 m on TUM, 0.018593 m on KITTI, 0.090613 m on EuRoC and 0.188056 m on the example ROS bag. These are evo's bundled fixtures. The CLI configuration uses a narrower tolerance than the timing study.
-- The separate, unrestricted upstream smoke sweep was interrupted during the baseline run. Only the unit files and the targeted CLI comparisons above are claimed.
+- [Differential checks](check_pairs.py) compared [10,561 calls](cases.json) on each of NumPy 1.26.4 and 2.5.5. They include exhaustive short paths with zero-length steps, float32 and float64 inputs one representable step either side of an acceptance boundary, consecutive mode and nine non-finite cases.
+- [CLI comparisons](check_rpe.py) ran `evo_rpe` on four bundled examples with the upstream `all_pairs_meters.json` config. This uses a 1 m target and 0.1% relative tolerance. All saved NumPy arrays and stats.json matched byte for byte. The [report](cli.json) lists the matched files and SHA-256 digests of error arrays.
+- [Local test record](checks.json) covers both source trees. The original passed 146 unit tests and the patch passed 150. The additional tests cover first minima, an exhaustive reference, an adjacent-float boundary and NaN propagation. Black, Ruff and mypy passed on the patched Python source.
+
+| Bundled fixture | RPE pairs | Translation RMSE, m |
+|---|---:|---:|
+| TUM | 474 | 0.010887 |
+| KITTI | 18 | 0.018593 |
+| EuRoC | 11 | 0.090613 |
+| ROS bag | 30 | 0.188056 |
+
+### Smoke tests
+
+On both the original and patched versions, the three upstream smoke scripts completed all 112 APE/RPE commands, 12 results commands and 46 trajectory commands. I also ran the trajectory suite under ROS 2 Jazzy. Its 82 commands include the 46 standard commands plus 36 TF checks across ROS 1 bags, ROS 2 bags and MCAP. That makes **206 distinct commands per version**. The [test record](checks.json) includes a digest of the sorted command set. Smoke tests check successful execution. The four targeted comparisons above additionally check numerical outputs.
 
 ## Reproduce
 
-Start at the drone repository root in a fresh shell. The commands use a temporary clone. No flight bags are needed.
+Use Python 3.12 on Linux. Run these commands from the drone repository root in a clean shell. The helper extracts two temporary copies of the pinned revision from a local clone, leaving the clone unchanged. It prints the output directory. No external flight bags are needed.
 
 ```bash
-set -e
 work=$(mktemp -d)
 git clone https://github.com/MichaelGrupp/evo.git "$work/evo"
 git -C "$work/evo" checkout --detach d50976ebc62cbcc8c962b1137ac02fb7e903b914
 python3.12 -m venv "$work/env"
 source "$work/env/bin/activate"
-python -m pip install -e "$work/evo" pytest numpy==2.5.5
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLBACKEND=Agg
-cp "$work/evo/evo/core/filters.py" "$work/original.py"
-check_evo() (
-    cd "$work/evo"
-    python -m pytest -q test/test_*.py
-    cd test
-    config=cfg/ape_rpe/all_pairs_meters.json
-    evo_rpe tum data/fr2_desk_groundtruth.txt data/fr2_desk_ORB.txt -c "$config"
-    evo_rpe kitti data/KITTI_00_gt.txt data/KITTI_00_ORB.txt -c "$config"
-    evo_rpe euroc data/V102_groundtruth.csv data/V102.txt -c "$config"
-    evo_rpe bag data/ROS_example.bag groundtruth S-PTAM -c "$config"
-)
-check_evo
-git -C "$work/evo" apply "$PWD/docs/upstream/evo-path.patch"
-check_evo
-python docs/upstream/benchmark.py "$work/original.py" "$work/trials.csv"
+python -m pip install "$work/evo" pytest==9.2.0 numpy==2.5.5 scipy==1.18.1
+bash docs/upstream/verify.sh "$work/evo"
 ```
 
-The patch modifies Michael Grupp's evo files and is distributed under [GPL v3 or later](COPYING). The patch and tests were generated with AI. Human review and understanding are required before submission under the [upstream contribution guidelines](https://github.com/MichaelGrupp/evo/blob/d50976ebc62cbcc8c962b1137ac02fb7e903b914/CONTRIBUTING.md).
+For all three upstream smoke scripts, append `--smoke` to the last command. The CLI matrix takes several minutes, especially KITTI angular comparisons. Source `/opt/ros/jazzy/setup.bash` before running with that option to include the extra TF cases. The [CI workflow](../../.github/workflows/evo-check.yml) runs the shorter command. Neither the optional Rerun SDK integration nor notebooks form part of these checks.
+
+The patch modifies Michael Grupp's evo files and is distributed under [GPL v3 or later](COPYING). The implementation, tests and proposal were AI-generated. The [upstream guidelines](https://github.com/MichaelGrupp/evo/blob/d50976ebc62cbcc8c962b1137ac02fb7e903b914/CONTRIBUTING.md) require human review and understanding before submission.

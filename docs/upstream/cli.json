@@ -1,0 +1,50 @@
+{
+  "tum": {
+    "pairs": 474,
+    "rmse_m": 0.010887188390952318,
+    "error_array_sha256": "f58d002ce4932d6ee1c05da5f3420a9fef4bd0cf76071c60eeba824a0236ff1e",
+    "identical_files": [
+      "distances.npy",
+      "distances_from_start.npy",
+      "error_array.npy",
+      "seconds_from_start.npy",
+      "stats.json",
+      "timestamps.npy"
+    ]
+  },
+  "kitti": {
+    "pairs": 18,
+    "rmse_m": 0.018592844562630353,
+    "error_array_sha256": "e5399a656a9de2ddd600ef3a8a57215ccae2f2d5e2c0e74ae63d29ce9ed5482c",
+    "identical_files": [
+      "error_array.npy",
+      "stats.json"
+    ]
+  },
+  "euroc": {
+    "pairs": 11,
+    "rmse_m": 0.09061282524917431,
+    "error_array_sha256": "57bac1a60d80cc5ba78f267cd95617080c29264185bc547a5e2cd7f2615b9305",
+    "identical_files": [
+      "distances.npy",
+      "distances_from_start.npy",
+      "error_array.npy",
+      "seconds_from_start.npy",
+      "stats.json",
+      "timestamps.npy"
+    ]
+  },
+  "bag": {
+    "pairs": 30,
+    "rmse_m": 0.18805551850235053,
+    "error_array_sha256": "00a4bc9ad81b15262e5e3884e922b95951f89117a6c51c4ddd43c4a966a3f4d1",
+    "identical_files": [
+      "distances.npy",
+      "distances_from_start.npy",
+      "error_array.npy",
+      "seconds_from_start.npy",
+      "stats.json",
+      "timestamps.npy"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "matched": {
+    "short_paths": 6552,
+    "tolerance_float32": 1500,
+    "consecutive": 1000,
+    "tolerance_float64": 1500,
+    "nonfinite": 9
+  },
+  "total": 10561
+}

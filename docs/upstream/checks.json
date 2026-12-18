@@ -1,0 +1,37 @@
+{
+  "upstream": "d50976ebc62cbcc8c962b1137ac02fb7e903b914",
+  "patch_sha256": "bbe7fbf6b59d4f11330449f994e90effd7dc96be4bfc2596afa04c096cc8c179",
+  "python": "3.12.3",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pytest": "9.2.0",
+  "ros": "jazzy",
+  "original": {
+    "python_unit_tests": 146,
+    "subtests": 54,
+    "smoke_commands_passed": {
+      "ape_rpe": 112,
+      "res": 12,
+      "traj": 46,
+      "ros": 82
+    },
+    "distinct_commands": 206,
+    "commands_sha256": "b260d61c2d47d87bd6ef25d957f1326cf1acc7bd1043905b9a27446372a790a7"
+  },
+  "candidate": {
+    "python_unit_tests": 150,
+    "subtests": 54,
+    "smoke_commands_passed": {
+      "ape_rpe": 112,
+      "res": 12,
+      "traj": 46,
+      "ros": 82
+    },
+    "distinct_commands": 206,
+    "commands_sha256": "b260d61c2d47d87bd6ef25d957f1326cf1acc7bd1043905b9a27446372a790a7"
+  },
+  "modified_files_sha256": {
+    "evo/core/filters.py": "2afa8e3a59d69755ae98927a6cddfda73f4cf074dc5d24c4e6895565e7454a92",
+    "test/test_filters.py": "4d7ac36398149528d7b8740951d46887a74daaaeca080140ec7903116e3e694d"
+  }
+}
