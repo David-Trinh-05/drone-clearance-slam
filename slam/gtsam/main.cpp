@@ -1,4 +1,4 @@
-#include "yaw_factor.hpp"
+#include "switch_factor.hpp"
 #include <chrono>
 #include <ctime>
 #include <fstream>
@@ -22,10 +22,26 @@ void require(bool value, const char *message) {
 }
 void check() {
   YawFactor factor(0, 1, State(.3, .4, -.5, .05), noiseModel::Unit::Create(4));
+  SwitchFactor gated(0, 1, 2, State(.3, .4, -.5, .05),
+                     noiseModel::Unit::Create(4));
+  auto dcs = noiseModel::mEstimator::DCS::Create(16.);
+  require(dcs->weight(4.) == 1. && std::abs(dcs->weight(8.) - .16) < 1e-12,
+          "unexpected DCS weight");
   for (double yaw : {0., -2.7, 3.13}) {
     State a(.5, -1, .6, yaw), b(2., 3., 4., -3.1);
     Matrix ja, jb;
     const auto r = factor.evaluateError(a, b, ja, jb);
+    for (double s : {0., .35, 1.}) {
+      Matrix a1, b1, ds;
+      const auto value = gated.evaluateError(a, b, s, a1, b1, ds);
+      const Vector numerical = (gated.evaluateError(a, b, s + 1e-6) -
+                                gated.evaluateError(a, b, s - 1e-6)) /
+                               2e-6;
+      require((value - s * r).norm() < 1e-10 &&
+                  (ds - numerical).norm() < 1e-8 &&
+                  (a1 - s * ja).norm() < 1e-10 && (b1 - s * jb).norm() < 1e-10,
+              "switch residual or Jacobian mismatch");
+    }
     require(yaw != 3.13 || std::abs(r[3]) < .01, "yaw wrap failed");
     for (int k = 0; k < 4; k++) {
       State d = State::Zero();
@@ -55,6 +71,9 @@ Pose3 pose(const Vector &v) {
 SharedNoiseModel model(const Vector &sigma, const std::string &loss) {
   require(sigma.minCoeff() > 0, "nonpositive standard deviation");
   auto base = noiseModel::Diagonal::Sigmas(sigma);
+  if (loss == "dcs")
+    return noiseModel::Robust::Create(noiseModel::mEstimator::DCS::Create(16.),
+                                      base);
   if (loss == "cauchy")
     return noiseModel::Robust::Create(noiseModel::mEstimator::Cauchy::Create(4),
                                       base);
@@ -92,6 +111,7 @@ std::vector<Step> parse(bool full, const std::string &loss) {
     }
   }
   std::vector<bool> chain(n);
+  size_t switch_count = 0;
   for (int e = 0; e < m; e++) {
     int i, j, loop;
     require(bool(std::cin >> i >> j >> loop) && i >= 0 && i < j && j < n &&
@@ -102,7 +122,16 @@ std::vector<Step> parse(bool full, const std::string &loss) {
       chain[j] = true;
     }
     Vector z = read(width);
-    auto noise = model(read(full ? 6 : 4), loop ? loss : "gaussian");
+    const Vector sigma = read(full ? 6 : 4);
+    if (loop && loss == "switch") {
+      const Key key = n + switch_count++;
+      steps[j].seed.insert(key, 1.);
+      steps[j].factors.addPrior(key, 1., noiseModel::Isotropic::Sigma(1, .25));
+      steps[j].factors.emplace_shared<SwitchFactor>(i, j, key, State(z),
+                                                    model(sigma, "gaussian"));
+      continue;
+    }
+    auto noise = model(sigma, loop ? loss : "gaussian");
     if (full)
       steps[j].factors.emplace_shared<BetweenFactor<Pose3>>(i, j, pose(z),
                                                             noise);
@@ -116,7 +145,7 @@ std::vector<Step> parse(bool full, const std::string &loss) {
   return steps;
 }
 
-Values solve(const std::vector<Step> &steps, bool incremental) {
+Values solve(const std::vector<Step> &steps, bool incremental, bool qr) {
   if (incremental) {
     ISAM2Params p;
     p.relinearizeSkip = 1;
@@ -137,7 +166,11 @@ Values solve(const std::vector<Step> &steps, bool incremental) {
     graph.push_back(step.factors);
     initial.insert(step.seed);
   }
-  return LevenbergMarquardtOptimizer(graph, initial).optimize();
+  LevenbergMarquardtParams params;
+  // The default factorization can stall on a single scalar switch.
+  if (qr)
+    params.setLinearSolverType("MULTIFRONTAL_QR");
+  return LevenbergMarquardtOptimizer(graph, initial, params).optimize();
 }
 
 long peak_kib() {
@@ -156,21 +189,26 @@ int main(int argc, char **argv) try {
     check();
     return 0;
   }
-  require(argc == 5, "usage: clearance_graph yaw|se3 batch|isam2 "
-                     "gaussian|cauchy|huber repeats");
+  require(argc == 5, "usage: clearance_graph yaw|se3 batch|batch-qr|isam2 "
+                     "gaussian|cauchy|huber|dcs|switch repeats");
   const std::string mode = argv[1], method = argv[2], loss = argv[3];
   const int repeats = std::stoi(argv[4]);
-  require((mode == "yaw" || mode == "se3") &&
-              (method == "batch" || method == "isam2") && repeats >= 1 &&
-              repeats <= 1000,
-          "invalid settings");
+  require(
+      (mode == "yaw" || mode == "se3") &&
+          (method == "batch" || method == "batch-qr" || method == "isam2") &&
+          repeats >= 1 && repeats <= 1000,
+      "invalid settings");
   const bool full = mode == "se3";
+  require(loss == "gaussian" || loss == "cauchy" || loss == "huber" ||
+              loss == "dcs" || (loss == "switch" && !full && method != "isam2"),
+          "unknown kernel or unsupported switch mode");
   const auto steps = parse(full, loss);
   std::cout << std::setprecision(17);
   for (int k = 0; k < repeats; k++) {
     const auto start = Clock::now();
     const auto cpu = std::clock();
-    const Values output = solve(steps, method == "isam2");
+    const Values output = solve(steps, method == "isam2",
+                                method == "batch-qr" || loss == "switch");
     double cpu_ms = 1000. * (std::clock() - cpu) / CLOCKS_PER_SEC;
     double ms =
         std::chrono::duration<double, std::milli>(Clock::now() - start).count();
@@ -187,6 +225,9 @@ int main(int argc, char **argv) try {
           std::cout << v.transpose() << "\n";
         }
       }
+    if (k == repeats - 1 && loss == "switch")
+      for (size_t i = steps.size(); i < output.size(); ++i)
+        std::cout << output.at<double>(i) << "\n";
   }
   return 0;
 } catch (const std::exception &ex) {

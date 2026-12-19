@@ -59,6 +59,12 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 [![Checked route on a saved occupancy map and the planned speed through the turn](media/retiming.png)](docs/retiming.md)
 
+### Robust loop closure across four datasets
+
+I compared Gaussian, Cauchy, Dynamic Covariance Scaling and switchable constraints on **five recordings** from NTU VIRAL, KITTI, Newer College and TUM RGB-D. On KITTI 06, switchable constraints reduced mean trajectory RMSE from **1.38 m to 0.47 m** versus Gaussian weighting across 32 injected 2 m faults. One bad loop still retained **93%** of its weight.
+
+[Read the failure analysis](docs/robust-transfer.md) · [Explore 4,136 solves](results/slam/robust/) · [C++ switch factor](slam/gtsam/switch_factor.hpp) · [Reproduce](docs/robust-replay.md)
+
 ### Real LiDAR replay
 
 **[Can a pose graph absorb a bad loop?](docs/loop-stress.md)** · I biased one accepted measurement at a time in two recorded graphs. A covariance gate rejected 47 of 96 synthetic 2 m faults but missed all 96 at 1 m. The study includes [1,164 solver results](results/slam/stress/) and [regression tests](slam/test_loop_stress.py). The gate remains offline.

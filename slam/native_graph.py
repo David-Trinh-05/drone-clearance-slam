@@ -1,6 +1,6 @@
 """Offline adapter from a gravity-aligned PoseGraph to GTSAM 4.2."""
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
@@ -32,20 +32,26 @@ def serialize(raw, edges, attitudes=None):
     return "\n".join(lines) + "\n"
 
 
-def solve(raw, edges, *, attitudes=None, method="batch", kernel="cauchy", repeats=1, binary=DEFAULT_BINARY):
+def solve(raw, edges, *, attitudes=None, method="batch", kernel="cauchy", repeats=1, binary=DEFAULT_BINARY,
+          return_switches=False):
     mode = "yaw" if attitudes is None else "se3"
     result = subprocess.run([str(binary), mode, method, kernel, str(repeats)],
                             input=serialize(raw, edges, attitudes), text=True,
-                            capture_output=True, timeout=180)
+                            capture_output=True, check=False, timeout=180)
     if result.returncode:
         raise ValueError(result.stderr.strip() or "solver failed")
     lines = result.stdout.splitlines()
     timing = np.loadtxt(lines[:repeats], ndmin=2)
-    poses = np.loadtxt(lines[repeats:], ndmin=2)
+    end = repeats + len(raw)
+    poses = np.loadtxt(lines[repeats:end], ndmin=2)
+    switches = np.array([float(line) for line in lines[end:]])
+    expected = sum(e.loop for e in edges) if kernel == "switch" else 0
+    if len(switches) != expected or not np.isfinite(switches).all():
+        raise ValueError("invalid switch output")
     if (poses.shape != (len(raw), 4 if attitudes is None else 7)
             or not np.isfinite(poses).all() or timing.shape != (repeats, 3)):
         raise ValueError("invalid solver output")
-    return poses, timing
+    return (poses, timing, switches) if return_switches else (poses, timing)
 
 
 def apply_se3(estimate, stamps, seed, attitudes, optimized):
