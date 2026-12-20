@@ -65,6 +65,8 @@ I compared Gaussian, Cauchy, Dynamic Covariance Scaling and switchable constrain
 
 [Read the failure analysis](docs/robust-transfer.md) · [Explore 4,136 solves](results/slam/robust/) · [C++ switch factor](slam/gtsam/switch_factor.hpp) · [Reproduce](docs/robust-replay.md)
 
+**[Can a yaw noise model learned on one route transfer to another?](docs/yaw-calibration.md)** I froze the model on KITTI 06 and tested it on 05 and 07. On 07, one biased loop retained 98.8% of its weight. I traced the failure to a lower optimization cost for fitting the distorted trajectory (3.18) than for fully disabling that loop (8.00). [Cost audit](results/slam/calibration/failure.csv) · [Replay without raw scans](docs/yaw-replay.md)
+
 ### Real LiDAR replay
 
 **[Can a pose graph absorb a bad loop?](docs/loop-stress.md)** · I biased one accepted measurement at a time in two recorded graphs. A covariance gate rejected 47 of 96 synthetic 2 m faults but missed all 96 at 1 m. The study includes [1,164 solver results](results/slam/stress/) and [regression tests](slam/test_loop_stress.py). The gate remains offline.

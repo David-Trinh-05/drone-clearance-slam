@@ -1,0 +1,17 @@
+{
+  "motion_minus_pooled": {
+    "kitti05": {
+      "mean_m": 0.000404864,
+      "worst_m": -0.00511028,
+      "control_m": 0.000764083,
+      "nll": -0.111831271
+    },
+    "kitti07": {
+      "mean_m": 0.000287927,
+      "worst_m": -0.000242232,
+      "control_m": 2.825e-05,
+      "nll": -0.001582086
+    }
+  },
+  "promotion_criteria": "fail"
+}
