@@ -12,6 +12,9 @@ SETTINGS = {
     "math": (0.45, 0.8, 40.0, 10, 4.0, 25.0),
     "room": (0.055, 0.3, 5.0, 15, 1.0, 3.0),
 }
+# Keep the original P5.2 study grid separate from the held-out routes.
+KITTI_TEST = ("kitti05", "kitti07")
+SCANS = {**SETTINGS, **{name: SETTINGS["kitti06"] for name in KITTI_TEST}}
 OPTICAL_TO_FLU = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
 
 
@@ -46,10 +49,10 @@ def scans(root, name):
                 times = cloud["t"].astype(float)
                 stamp = msg.header.stamp
                 yield stamp.sec + stamp.nanosec * 1e-9, xyz, (times - times.min()) / np.ptp(times)
-    elif name == "kitti06":
+    elif name in ("kitti06", *KITTI_TEST):
         from kiss_icp.pybind import kiss_icp_pybind as backend
 
-        folder = root / "dataset/sequences/06"
+        folder = root / "dataset/sequences" / name[-2:]
         for i, t in enumerate(np.loadtxt(folder / "times.txt")):
             points = np.fromfile(folder / f"velodyne/{i:06d}.bin", dtype="<f4").reshape(-1, 4)
             xyz = backend._correct_kitti_scan(backend._Vector3dVector(points[:, :3].astype(float)))
@@ -72,12 +75,12 @@ def track(root, name, cache):
     from kiss_icp.config import KISSConfig
     from kiss_icp.kiss_icp import KissICP
 
-    voxel, low, high, stride, _, _ = SETTINGS[name]
+    voxel, low, high, stride, _, _ = SCANS[name]
     config = KISSConfig()
     config.mapping.voxel_size = voxel
     config.data.min_range, config.data.max_range = low, high
     config.data.deskew = name == "math"
-    config.registration.max_num_threads = 1
+    config.registration.max_num_threads = 4 if name in KITTI_TEST else 1
     config.registration.max_num_iterations = 60
     if name == "math":
         config.registration.max_num_iterations = 20
@@ -102,14 +105,14 @@ def track(root, name, cache):
 
 def reference(root, name, stamps):
     """Return measured poses of the same sensor that supplied each scan."""
-    if name == "kitti06":
-        folder = root / "dataset/sequences/06"
+    if name in ("kitti06", *KITTI_TEST):
+        folder = root / "dataset/sequences" / name[-2:]
         times = np.loadtxt(folder / "times.txt")
         tr = np.eye(4)
         row = next(s for s in (folder / "calib.txt").read_text().splitlines() if s.startswith("Tr:"))
         tr[:3] = np.fromstring(row[3:], sep=" ").reshape(3, 4)
         gt = np.tile(np.eye(4), (len(times), 1, 1))
-        gt[:, :3] = np.loadtxt(root / "dataset/poses/06.txt").reshape(-1, 3, 4)
+        gt[:, :3] = np.loadtxt(root / "dataset/poses" / f"{name[-2:]}.txt").reshape(-1, 3, 4)
         gt = np.linalg.inv(tr) @ gt @ tr
         pos, rot = gt[:, :3, 3], Rotation.from_matrix(gt[:, :3, :3])
     elif name == "math":
@@ -133,7 +136,7 @@ def reference(root, name, stamps):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("sequence", choices=SETTINGS)
+    parser.add_argument("sequence", choices=SCANS)
     parser.add_argument("cache", type=Path)
     args = parser.parse_args()
     track(args.root, args.sequence, args.cache)

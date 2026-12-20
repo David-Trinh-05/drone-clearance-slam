@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 from slam.graph import Edge, relative
-from slam.transfer_data import SETTINGS
+from slam.transfer_data import SCANS
 
 
 def yaw(rotations):
@@ -56,7 +56,7 @@ def project(transform, left_tilt, right_tilt):
 
 
 def graph(name, cache):
-    voxel, _, _, _, radius, travel = SETTINGS[name]
+    voxel, _, _, _, radius, travel = SCANS[name]
     poses, times = cache["poses"], cache["stamps"]
     xyz = poses[:, :3, 3]
     attitudes = Rotation.from_matrix(poses[:, :3, :3])
@@ -123,7 +123,7 @@ def factors(data, drift):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=SETTINGS)
+    parser.add_argument("name", choices=SCANS)
     parser.add_argument("cache", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
