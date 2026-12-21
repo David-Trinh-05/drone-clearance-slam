@@ -1,0 +1,16 @@
+{
+  "revisits": 41,
+  "hits_at_1": {
+    "radial": 19,
+    "context": 37
+  },
+  "recall_at_5_not_lower": {
+    "08": true,
+    "09": true
+  },
+  "precision_target": {
+    "08": false,
+    "09": false
+  },
+  "recommend_operating_point": false
+}

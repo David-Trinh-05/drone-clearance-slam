@@ -59,6 +59,12 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 [![Checked route on a saved occupancy map and the planned speed through the turn](media/retiming.png)](docs/retiming.md)
 
+### Global LiDAR place recognition
+
+**[When should a robot trust its best match?](docs/place-recognition.md)** I implemented a Scan Context variant with circular yaw alignment. On KITTI 08 and 09, it ranked the correct place first on **37/41 revisits**, up from 19 with a radial histogram. The score cutoff also admitted 117 wrong matches. [Inspect the 1,402 queries](results/slam/place/) · [Reproduce](docs/place-recognition.md#reproduce)
+
+[![A false match scores higher than a true reverse revisit on KITTI](media/place-recognition.png)](docs/place-recognition.md)
+
 ### Robust loop closure across four datasets
 
 I compared Gaussian, Cauchy, Dynamic Covariance Scaling and switchable constraints on **five recordings** from NTU VIRAL, KITTI, Newer College and TUM RGB-D. On KITTI 06, switchable constraints reduced mean trajectory RMSE from **1.38 m to 0.47 m** versus Gaussian weighting across 32 injected 2 m faults. One bad loop still retained **93%** of its weight.
