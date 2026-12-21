@@ -14,7 +14,8 @@ SETTINGS = {
 }
 # Keep the original P5.2 study grid separate from the held-out routes.
 KITTI_TEST = ("kitti05", "kitti07")
-SCANS = {**SETTINGS, **{name: SETTINGS["kitti06"] for name in KITTI_TEST}}
+KITTI_ROUTES = (*KITTI_TEST, "kitti00")
+SCANS = {**SETTINGS, **{name: SETTINGS["kitti06"] for name in KITTI_ROUTES}}
 OPTICAL_TO_FLU = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
 
 
@@ -49,7 +50,7 @@ def scans(root, name):
                 times = cloud["t"].astype(float)
                 stamp = msg.header.stamp
                 yield stamp.sec + stamp.nanosec * 1e-9, xyz, (times - times.min()) / np.ptp(times)
-    elif name in ("kitti06", *KITTI_TEST):
+    elif name in ("kitti06", *KITTI_ROUTES):
         from kiss_icp.pybind import kiss_icp_pybind as backend
 
         folder = root / "dataset/sequences" / name[-2:]
@@ -80,7 +81,7 @@ def track(root, name, cache):
     config.mapping.voxel_size = voxel
     config.data.min_range, config.data.max_range = low, high
     config.data.deskew = name == "math"
-    config.registration.max_num_threads = 4 if name in KITTI_TEST else 1
+    config.registration.max_num_threads = 4 if name in KITTI_ROUTES else 1
     config.registration.max_num_iterations = 60
     if name == "math":
         config.registration.max_num_iterations = 20
@@ -105,7 +106,7 @@ def track(root, name, cache):
 
 def reference(root, name, stamps):
     """Return measured poses of the same sensor that supplied each scan."""
-    if name in ("kitti06", *KITTI_TEST):
+    if name in ("kitti06", *KITTI_ROUTES):
         folder = root / "dataset/sequences" / name[-2:]
         times = np.loadtxt(folder / "times.txt")
         tr = np.eye(4)
