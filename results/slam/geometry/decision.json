@@ -1,0 +1,21 @@
+{
+  "routes": {
+    "kitti05": {
+      "original": 4,
+      "kept": 4,
+      "faults_2m": 32,
+      "rejected_2m": 32,
+      "mean_and_worst_lower": true,
+      "pass": true
+    },
+    "kitti07": {
+      "original": 1,
+      "kept": 1,
+      "faults_2m": 8,
+      "rejected_2m": 8,
+      "mean_and_worst_lower": true,
+      "pass": true
+    }
+  },
+  "further_offline_evaluation": true
+}

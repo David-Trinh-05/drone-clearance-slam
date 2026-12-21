@@ -1,0 +1,13 @@
+sequence,kind,method,total,evaluated,kept_correct,kept_incorrect,rejected_correct,rejected_incorrect
+kitti05,near,adjacent,47,47,41,4,0,2
+kitti05,near,adjacent+upright,47,47,41,4,0,2
+kitti05,distant,adjacent,67,21,0,5,0,16
+kitti05,distant,adjacent+upright,67,21,0,0,0,21
+kitti05,grid,adjacent,156,156,37,1,23,95
+kitti05,grid,adjacent+upright,156,156,37,0,23,96
+kitti07,near,adjacent,7,7,3,0,4,0
+kitti07,near,adjacent+upright,7,7,3,0,4,0
+kitti07,distant,adjacent,23,3,0,1,0,2
+kitti07,distant,adjacent+upright,23,3,0,1,0,2
+kitti07,grid,adjacent,39,39,10,0,4,25
+kitti07,grid,adjacent+upright,39,39,10,0,4,25
