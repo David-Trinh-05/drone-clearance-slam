@@ -1,0 +1,55 @@
+{
+  "passed": false,
+  "routes": {
+    "kitti06": {
+      "transfer": false,
+      "accepted": 23,
+      "unknown": 0,
+      "hits": 23,
+      "misses": 0,
+      "odometry_m": 0.5433704786921448,
+      "motion_m": 0.37650749243711334,
+      "passed": true
+    },
+    "kitti00": {
+      "transfer": false,
+      "accepted": 72,
+      "unknown": 0,
+      "hits": 61,
+      "misses": 11,
+      "odometry_m": 3.829383185984579,
+      "motion_m": 1.0511739816166297,
+      "passed": false
+    },
+    "math": {
+      "transfer": true,
+      "accepted": 0,
+      "unknown": 0,
+      "hits": 0,
+      "misses": 0,
+      "odometry_m": 2.332199047847997,
+      "motion_m": 2.332199047847997,
+      "passed": false
+    },
+    "eee_02": {
+      "transfer": true,
+      "accepted": 190,
+      "unknown": 41,
+      "hits": 142,
+      "misses": 7,
+      "odometry_m": 0.07428143349520036,
+      "motion_m": 0.1163153860829938,
+      "passed": false
+    },
+    "eee_03": {
+      "transfer": true,
+      "accepted": 77,
+      "unknown": 10,
+      "hits": 62,
+      "misses": 5,
+      "odometry_m": 0.11535628405241086,
+      "motion_m": 0.16645237594051351,
+      "passed": false
+    }
+  }
+}

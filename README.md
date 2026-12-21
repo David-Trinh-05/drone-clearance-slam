@@ -59,6 +59,10 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 [![Checked route on a saved occupancy map and the planned speed through the turn](media/retiming.png)](docs/retiming.md)
 
+### From place recognition to a flight trajectory
+
+**[Can a loop closure pipeline calibrated on roads help a drone?](docs/cross-dataset.md)** I tested retrieval, ICP, neighbouring scans and a GTSAM graph together on five recordings. On NTU VIRAL eee_02, 142 of 149 measurable matches were within 8 m. The graph still raised position RMSE from **7.43 to 11.63 cm**. The same constraints helped when I injected drift. [Flight comparison](media/cross-dataset.png) · [Replay the graph](results/slam/cross/)
+
 ### Global LiDAR place recognition
 
 **[When should a robot trust its best match?](docs/place-recognition.md)** I implemented a Scan Context variant with circular yaw alignment. On KITTI 08 and 09, it ranked the correct place first on **37/41 revisits**, up from 19 with a radial histogram. The score cutoff also admitted 117 wrong matches. [Inspect the 1,402 queries](results/slam/place/) · [Reproduce](docs/place-recognition.md#reproduce)

@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-from rosbags.highlevel import AnyReader
 from scipy.spatial.transform import Rotation
 
 PRISM_IN_BODY = [-0.293656, -0.012288, -0.273095]
@@ -14,6 +13,8 @@ IMU = "/imu/imu"
 
 
 def trajectory(bag, topic, odometry=False):
+    from rosbags.highlevel import AnyReader
+
     rows = []
     with AnyReader([bag]) as reader:
         connections = [c for c in reader.connections if c.topic == topic]
@@ -32,6 +33,8 @@ def trajectory(bag, topic, odometry=False):
 
 
 def sensor_timing(bag):
+    from rosbags.highlevel import AnyReader
+
     stamps = {LIDAR: [], IMU: []}
     max_offsets = []
     with AnyReader([bag]) as reader:

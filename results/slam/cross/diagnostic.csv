@@ -1,0 +1,7 @@
+subset,name,frames,scored,drift,stage,edges,solved,noise,kernel,rmse_m,p95_m
+known,eee_02,302,265,0,motion,149,1,motion,switch,0.119274464,0.185948514
+within8,eee_02,302,265,0,motion,142,1,motion,switch,0.120819705,0.197388735
+within2,eee_02,302,265,0,motion,82,1,motion,switch,0.145280454,0.231875923
+known,eee_03,171,142,0,motion,67,1,motion,switch,0.16655885,0.245663551
+within8,eee_03,171,142,0,motion,62,1,motion,switch,0.1648555,0.24082932
+within2,eee_03,171,142,0,motion,20,1,motion,switch,0.166675065,0.249262414

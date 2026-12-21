@@ -51,4 +51,4 @@ jobs:
           cmake -S slam/gtsam -B results_local/build -DCMAKE_BUILD_TYPE=Release
           cmake --build results_local/build
           ctest --test-dir results_local/build --output-on-failure
-          python3 -m unittest slam.test_native_graph slam.test_robust slam.test_yaw_calibration slam.test_geometry_gate slam.test_temporal_gate slam.test_place -v
+          python3 -m unittest slam.test_native_graph slam.test_robust slam.test_yaw_calibration slam.test_geometry_gate slam.test_temporal_gate slam.test_place slam.test_cross -v
