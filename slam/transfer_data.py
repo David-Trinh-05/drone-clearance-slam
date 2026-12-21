@@ -106,7 +106,7 @@ def track(root, name, cache):
 
 def reference(root, name, stamps):
     """Return measured poses of the same sensor that supplied each scan."""
-    if name in ("kitti06", *KITTI_ROUTES):
+    if name in ("kitti06", "kitti08", "kitti09", *KITTI_ROUTES):
         folder = root / "dataset/sequences" / name[-2:]
         times = np.loadtxt(folder / "times.txt")
         tr = np.eye(4)
