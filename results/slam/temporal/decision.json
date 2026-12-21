@@ -1,0 +1,58 @@
+{
+  "grid": {
+    "kitti05": {
+      "original": 4,
+      "kept": 4,
+      "faults_2m": 32,
+      "rejected_2m": 32
+    },
+    "kitti07": {
+      "original": 1,
+      "kept": 1,
+      "faults_2m": 8,
+      "rejected_2m": 8
+    },
+    "kitti00": {
+      "original": 4,
+      "kept": 4,
+      "faults_2m": 32,
+      "rejected_2m": 32
+    }
+  },
+  "regression_05_07": {
+    "near_kept": 41,
+    "near_accurate": 43,
+    "retention_pass": true,
+    "false_accepts_near_distant": {
+      "geometry": [
+        4,
+        6
+      ],
+      "motion": [
+        4,
+        0
+      ]
+    },
+    "fewer_false_accepts": true,
+    "rejected_66_92": true,
+    "pass": true
+  },
+  "transfer_00": {
+    "near_kept": 7,
+    "near_accurate": 7,
+    "retention_pass": true,
+    "false_accepts_near_distant": {
+      "geometry": [
+        40,
+        4
+      ],
+      "motion": [
+        32,
+        2
+      ]
+    },
+    "fewer_false_accepts": true,
+    "pass": true
+  },
+  "passed_all_criteria": true
+}

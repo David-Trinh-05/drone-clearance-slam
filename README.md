@@ -71,6 +71,8 @@ I compared Gaussian, Cauchy, Dynamic Covariance Scaling and switchable constrain
 
 [![Two KITTI 07 loop proposals and the effect of geometric verification on trajectory error](media/geometry-gate.png)](docs/geometric-verification.md)
 
+**[Can four scans distinguish similar intersections?](docs/temporal-verification.md)** The temporal check rejected the known 150 m mismatch. On a new route, KITTI 00, it kept all seven accurate registrations and reduced inaccurate acceptances from **44 to 34** across nearby and forced distant queries. Two distant lookalikes still passed. [Four votes per pair](media/temporal-votes.png) · [3,450 graph solves](results/slam/temporal/) · [Reproduce](docs/temporal-replay.md)
+
 ### Real LiDAR replay
 
 **[Can a pose graph absorb a bad loop?](docs/loop-stress.md)** · I biased one accepted measurement at a time in two recorded graphs. A covariance gate rejected 47 of 96 synthetic 2 m faults but missed all 96 at 1 m. The study includes [1,164 solver results](results/slam/stress/) and [regression tests](slam/test_loop_stress.py). The gate remains offline.
