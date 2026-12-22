@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "flights": {
+    "eee_02": {
+      "no_regression": true,
+      "unit_gain": true
+    },
+    "eee_03": {
+      "no_regression": true,
+      "unit_gain": true
+    }
+  }
+}

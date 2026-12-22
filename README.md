@@ -61,6 +61,8 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 ### From place recognition to a flight trajectory
 
+**[When should a drone act on a verified loop?](docs/loop-activation.md)** I required three compatible corrections before insertion. On NTU VIRAL eee_02 with synthetic drift, the final trajectory scored **7.55 cm RMSE**. Preserving the positions emitted during replay gave **13.61 cm**. The first correction arrived after 261 seconds. [Compare the timelines](media/loop-activation.png) · [Reproduce the replay](results/slam/activation/)
+
 **[Do closely spaced loops deserve less weight?](docs/loop-density.md)** I compared local weighting with a uniform reduction of the same total weight. On two flights the uniform control edged out the five-second density rule by **1.04 and 0.19 mm** in position RMSE. Keeping fewer loops helped one flight and hurt the other. [Comparison plot](media/loop-density.png) · [Replay 600 conditions](results/slam/density/)
 
 **[Does motion during a LiDAR sweep explain the error?](docs/deskew.md)** I kept 267 pairs and their ICP seeds fixed across two NTU VIRAL flights. Correcting each return to scan end reduced position RMSE from **16.65 to 12.34 cm** on eee_03. FAST-LIO2 alone still scored 11.54 cm. [Compare both flights](media/deskew.png) · [Replay two real scan pairs](results/slam/deskew/)
