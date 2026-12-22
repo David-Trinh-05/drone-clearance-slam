@@ -2,7 +2,7 @@
 
 Start with the [project overview](README.md) for the recorded flight, measured results and architecture. Commands run from the repository root unless a block changes directories.
 
-For the offline research experiments, start with [LiDAR motion compensation](results/slam/deskew/), [cross-dataset trajectory replay](results/slam/cross/), [global LiDAR retrieval](docs/place-recognition.md#reproduce), [temporal loop verification](docs/temporal-replay.md), [geometric loop verification](docs/geometric-verification.md#reproduce), [held-out yaw calibration](docs/yaw-replay.md), the [four-dataset robustness study](docs/robust-replay.md), [frozen loop comparisons](docs/solver-study.md#reproduce), [single-loop faults](docs/loop-stress.md#reproduce) or [the evo timing benchmark](docs/upstream/README.md#reproduce).
+For the offline research experiments, start with [loop density and weighting](results/slam/density/), [LiDAR motion compensation](results/slam/deskew/), [cross-dataset trajectory replay](results/slam/cross/), [global LiDAR retrieval](docs/place-recognition.md#reproduce), [temporal loop verification](docs/temporal-replay.md), [geometric loop verification](docs/geometric-verification.md#reproduce), [held-out yaw calibration](docs/yaw-replay.md), the [four-dataset robustness study](docs/robust-replay.md), [frozen loop comparisons](docs/solver-study.md#reproduce), [single-loop faults](docs/loop-stress.md#reproduce) or [the evo timing benchmark](docs/upstream/README.md#reproduce).
 
 ## Weeks 1–2 · Warehouse reference flight
 

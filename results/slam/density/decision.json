@@ -1,0 +1,13 @@
+{
+  "consistent_density_gain": false,
+  "flights": {
+    "eee_02": {
+      "specific_gain": false,
+      "beats_odometry": false
+    },
+    "eee_03": {
+      "specific_gain": false,
+      "beats_odometry": false
+    }
+  }
+}

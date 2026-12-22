@@ -61,6 +61,8 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 ### From place recognition to a flight trajectory
 
+**[Do closely spaced loops deserve less weight?](docs/loop-density.md)** I compared local weighting with a uniform reduction of the same total weight. On two flights the uniform control edged out the five-second density rule by **1.04 and 0.19 mm** in position RMSE. Keeping fewer loops helped one flight and hurt the other. [Comparison plot](media/loop-density.png) · [Replay 600 conditions](results/slam/density/)
+
 **[Does motion during a LiDAR sweep explain the error?](docs/deskew.md)** I kept 267 pairs and their ICP seeds fixed across two NTU VIRAL flights. Correcting each return to scan end reduced position RMSE from **16.65 to 12.34 cm** on eee_03. FAST-LIO2 alone still scored 11.54 cm. [Compare both flights](media/deskew.png) · [Replay two real scan pairs](results/slam/deskew/)
 
 **[Can a loop closure pipeline calibrated on roads help a drone?](docs/cross-dataset.md)** I tested retrieval, ICP, neighbouring scans and a GTSAM graph together on five recordings. On NTU VIRAL eee_02, 142 of 149 measurable matches were within 8 m. The graph still raised position RMSE from **7.43 to 11.63 cm**. The same constraints helped when I injected drift. [Flight comparison](media/cross-dataset.png) · [Replay the graph](results/slam/cross/)
