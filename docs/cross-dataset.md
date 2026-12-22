@@ -43,6 +43,6 @@ The increase persists even after retaining just 82 and 20 close pairs respective
 
 ## What this establishes
 
-The offline pipeline can recover useful corrections on some chains. It has no demonstrated rule for deciding when those corrections outweigh the accuracy of the original odometry. A useful next experiment would keep the candidate pairs fixed, compare raw and motion-compensated Ouster registration, and inspect residuals by speed before testing on another flight.
+The offline pipeline can recover useful corrections on some chains. It has no demonstrated rule for deciding when those corrections outweigh the accuracy of the original odometry. In a [follow-up with the same 267 pairs](deskew.md), I corrected each return to scan end and compared distance errors by speed.
 
 These adjacent observations are correlated. Both flights come from the same environment. Sensor preprocessing, odometry and motion all vary across datasets. This comparison supplies neither independent-trial confidence bounds nor a hardware flight validation. No live PX4 behaviour changed.

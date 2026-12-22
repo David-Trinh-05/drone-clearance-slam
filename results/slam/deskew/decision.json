@@ -1,0 +1,25 @@
+{
+  "consistent_improvement": true,
+  "flights": {
+    "eee_02": {
+      "frames": 302,
+      "covered": 296,
+      "pairs": 190,
+      "both_failures": 0,
+      "delta_m": -0.014460414,
+      "improved": true,
+      "beats_odometry": false,
+      "search_delta_m": -0.016503822
+    },
+    "eee_03": {
+      "frames": 171,
+      "covered": 167,
+      "pairs": 77,
+      "both_failures": 0,
+      "delta_m": -0.043013089,
+      "improved": true,
+      "beats_odometry": false,
+      "search_delta_m": -0.042215819
+    }
+  }
+}
