@@ -1,0 +1,12 @@
+{
+  "flight": "nya_01",
+  "passed": true,
+  "checks": {
+    "recorded_within_1cm": true,
+    "unit_earlier": true,
+    "unit_beats_consensus": true,
+    "unit_beats_odometry": true,
+    "within_limits": true
+  },
+  "secondary_unit_beats_always": true
+}

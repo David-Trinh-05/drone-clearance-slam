@@ -9,12 +9,12 @@ from slam.cross_data import ARCHIVE as CROSS
 from slam.cross_data import FLIGHTS
 
 
-def capture(name, bag, output):
+def capture(name, bag, output, tracks=CROSS):
     from rosbags.highlevel import AnyReader
 
     from slam.replay import LIDAR, LIDAR_TO_BODY, scan_array
 
-    with np.load(CROSS / f"{name}.npz") as track:
+    with np.load(tracks / f"{name}.npz") as track:
         expected = track["stamps"]
     times, durations, numbers, xyz, offsets = [], [], [], [], []
     with AnyReader([bag]) as reader:
