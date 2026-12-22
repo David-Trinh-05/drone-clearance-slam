@@ -24,6 +24,14 @@ def updates(data, poses, policy, pool):
     loops = [r for r in data["loops"] if r["end"] + DELAY < len(stamps)]
     events = list(stream(stamps, poses, loops))
     mask = selections(events)[policy]
+    return solve_releases(data, poses, loops, mask, pool)
+
+
+def solve_releases(data, poses, loops, mask, pool):
+    """Run a prefix solve at each selected release for an arbitrary admission mask."""
+    stamps = data["stamps"]
+    if len(loops) != len(mask):
+        raise ValueError("one decision required per loop")
     raw, edges = factors({"stamps": stamps, "odom": poses, "loops": loops}, 0)
     edges = reweight(edges, sigmas(model(), "motion", rates(data["odom"], stamps)))
     links = edges[len(raw) - 1 :]
