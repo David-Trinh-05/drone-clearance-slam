@@ -10,8 +10,8 @@ from slam.activation import DELAY, stream
 from slam.activation_study import POLICIES, inputs, perturb, selections
 from slam.cross_data import FLIGHTS
 from slam.cross_study import position_errors
-from slam.density_study import trial
 from slam.graph import compose, relative, wrap
+from slam.native_graph import solve
 from slam.robust_report import write
 from slam.transfer_loops import factors
 from slam.yaw_model import rates, reweight, sigmas
@@ -27,7 +27,7 @@ def updates(data, poses, policy, pool):
     return solve_releases(data, poses, loops, mask, pool)
 
 
-def solve_releases(data, poses, loops, mask, pool):
+def solve_releases(data, poses, loops, mask, pool, loop_weights=None):
     """Run a prefix solve at each selected release for an arbitrary admission mask."""
     stamps = data["stamps"]
     if len(loops) != len(mask):
@@ -36,12 +36,25 @@ def solve_releases(data, poses, loops, mask, pool):
     edges = reweight(edges, sigmas(model(), "motion", rates(data["odom"], stamps)))
     links = edges[len(raw) - 1 :]
 
-    def solve_at(k):
+    selected = np.flatnonzero(mask)
+    active = [links[k] for k in selected]
+    if loop_weights is not None and np.shape(loop_weights) != (len(loops), 4, 4):
+        raise ValueError("one weight per candidate required")
+    weights = None if loop_weights is None else np.asarray(loop_weights)[selected]
+
+    def solve_at(index):
+        k = selected[index]
         last = loops[k]["end"] + DELAY
-        fitted, _ = trial(raw[: last + 1], edges[:last] + links[: k + 1], mask[: k + 1].astype(float))
+        fitted, _ = solve(
+            raw[: last + 1],
+            edges[:last] + active[: index + 1],
+            kernel="switch",
+            method="batch-qr",
+            loop_weights=None if weights is None else weights[: index + 1],
+        )
         return last, fitted[-1]
 
-    return dict(pool.map(solve_at, np.flatnonzero(mask)))
+    return dict(pool.map(solve_at, range(len(selected))))
 
 
 def emit(poses, revisions):

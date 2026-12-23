@@ -12,8 +12,31 @@ def fields(values):
     return " ".join(format(v, ".17g") for v in values)
 
 
-def serialize(raw, edges, attitudes=None):
+def packed_information(edges, weights):
+    """Pack upper-triangular R such that R.T R = D^-1 W D^-1 for each loop."""
+    loops = [e for e in edges if e.loop]
+    weights = np.asarray(weights, dtype=float)
+    if (weights.shape != (len(loops), 4, 4) or not np.isfinite(weights).all()
+            or not np.allclose(weights, weights.transpose(0, 2, 1), atol=1e-10, rtol=0)):
+        raise ValueError("one finite symmetric 4x4 weight per loop required")
+    if not loops:
+        return iter(())
+    sigma = np.stack([e.sigma for e in loops])
+    if sigma.shape != (len(loops), 4) or not np.isfinite(sigma).all() or np.any(sigma <= 0):
+        raise ValueError("invalid loop standard deviations")
+    try:
+        upper = np.linalg.cholesky(weights).transpose(0, 2, 1) / sigma[:, None, :]
+    except np.linalg.LinAlgError as err:
+        raise ValueError("loop weights must be positive definite") from err
+    i, j = np.triu_indices(4)
+    return iter(upper[:, i, j])
+
+
+def serialize(raw, edges, attitudes=None, loop_weights=None):
     """Lift level-frame edges into body coordinates when tilt is available."""
+    if loop_weights is not None and attitudes is not None:
+        raise ValueError("directional weights require xyz+yaw")
+    packed = None if loop_weights is None else packed_information(edges, loop_weights)
     lines = [f"{len(raw)} {len(edges)}"]
     if attitudes is None:
         lines.extend(map(fields, raw))
@@ -23,6 +46,8 @@ def serialize(raw, edges, attitudes=None):
     for edge in edges:
         i, j = edge.start, edge.end
         z, sigma = edge.transform, edge.sigma
+        if edge.loop and packed is not None:
+            sigma = next(packed)
         if attitudes is not None:
             # Roll and pitch reflect the estimated tilt, never a fresh ICP measurement.
             rotation = tilt[i].inv() * Rotation.from_euler("z", z[3]) * tilt[j]
@@ -33,10 +58,14 @@ def serialize(raw, edges, attitudes=None):
 
 
 def solve(raw, edges, *, attitudes=None, method="batch", kernel="cauchy", repeats=1, binary=DEFAULT_BINARY,
-          return_switches=False):
+          return_switches=False, loop_weights=None):
     mode = "yaw" if attitudes is None else "se3"
+    if loop_weights is not None:
+        if kernel != "switch" or attitudes is not None:
+            raise ValueError("directional weights require xyz+yaw switch factors")
+        mode = "yaw-info"
     result = subprocess.run([str(binary), mode, method, kernel, str(repeats)],
-                            input=serialize(raw, edges, attitudes), text=True,
+                            input=serialize(raw, edges, attitudes, loop_weights), text=True,
                             capture_output=True, check=False, timeout=180)
     if result.returncode:
         raise ValueError(result.stderr.strip() or "solver failed")

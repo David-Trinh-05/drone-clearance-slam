@@ -1,0 +1,39 @@
+{
+  "passed": false,
+  "directional_gain": false,
+  "flights": {
+    "eee_02": {
+      "checks": {
+        "new_vertical_loop": true,
+        "improved_vertical": true,
+        "recorded_within_1cm": true,
+        "unit_within_1cm": true,
+        "step_limits": true
+      },
+      "passed": true,
+      "directional_gain": true
+    },
+    "eee_03": {
+      "checks": {
+        "new_vertical_loop": true,
+        "improved_vertical": true,
+        "recorded_within_1cm": true,
+        "unit_within_1cm": true,
+        "step_limits": true
+      },
+      "passed": true,
+      "directional_gain": true
+    },
+    "nya_01": {
+      "checks": {
+        "new_vertical_loop": true,
+        "improved_vertical": true,
+        "recorded_within_1cm": false,
+        "unit_within_1cm": true,
+        "step_limits": true
+      },
+      "passed": false,
+      "directional_gain": false
+    }
+  }
+}

@@ -1,0 +1,13 @@
+name,case,below_threshold,admitted,without_threshold,removed_queries
+eee_02,recorded,14,0,0,
+eee_02,unit,14,40,40,
+eee_02,vertical,14,41,41,
+eee_02,down,14,37,37,
+eee_03,recorded,15,0,0,
+eee_03,unit,15,25,25,
+eee_03,vertical,15,12,12,
+eee_03,down,15,11,11,
+nya_01,recorded,55,2,3,253
+nya_01,unit,55,32,32,
+nya_01,vertical,55,23,25,260 298
+nya_01,down,55,28,31,253 260 298

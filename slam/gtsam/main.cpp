@@ -89,7 +89,19 @@ struct Step {
   NonlinearFactorGraph factors;
 };
 
-std::vector<Step> parse(bool full, const std::string &loss) {
+// Upper triangle in row order. The factor cost is ||R e||².
+SharedNoiseModel loopInformation() {
+  Matrix4 r = Matrix4::Zero();
+  const Vector packed = read(10);
+  int index = 0;
+  for (int row = 0; row < 4; ++row)
+    for (int col = row; col < 4; ++col)
+      r(row, col) = packed[index++];
+  require(r.diagonal().minCoeff() > 0, "invalid information factor");
+  return noiseModel::Gaussian::SqrtInformation(r, false);
+}
+
+std::vector<Step> parse(bool full, bool directional, const std::string &loss) {
   int n, m;
   require(bool(std::cin >> n >> m) && n >= 2 && n <= 100000 && m >= n - 1 &&
               m <= 1000000,
@@ -122,16 +134,17 @@ std::vector<Step> parse(bool full, const std::string &loss) {
       chain[j] = true;
     }
     Vector z = read(width);
-    const Vector sigma = read(full ? 6 : 4);
+    auto noise = (loop && directional)
+                     ? loopInformation()
+                     : model(read(full ? 6 : 4),
+                             loop && loss != "switch" ? loss : "gaussian");
     if (loop && loss == "switch") {
       const Key key = n + switch_count++;
       steps[j].seed.insert(key, 1.);
       steps[j].factors.addPrior(key, 1., noiseModel::Isotropic::Sigma(1, .25));
-      steps[j].factors.emplace_shared<SwitchFactor>(i, j, key, State(z),
-                                                    model(sigma, "gaussian"));
+      steps[j].factors.emplace_shared<SwitchFactor>(i, j, key, State(z), noise);
       continue;
     }
-    auto noise = model(sigma, loop ? loss : "gaussian");
     if (full)
       steps[j].factors.emplace_shared<BetweenFactor<Pose3>>(i, j, pose(z),
                                                             noise);
@@ -189,12 +202,13 @@ int main(int argc, char **argv) try {
     check();
     return 0;
   }
-  require(argc == 5, "usage: clearance_graph yaw|se3 batch|batch-qr|isam2 "
-                     "gaussian|cauchy|huber|dcs|switch repeats");
+  require(argc == 5,
+          "usage: clearance_graph yaw|yaw-info|se3 batch|batch-qr|isam2 "
+          "gaussian|cauchy|huber|dcs|switch repeats");
   const std::string mode = argv[1], method = argv[2], loss = argv[3];
   const int repeats = std::stoi(argv[4]);
   require(
-      (mode == "yaw" || mode == "se3") &&
+      (mode == "yaw" || mode == "yaw-info" || mode == "se3") &&
           (method == "batch" || method == "batch-qr" || method == "isam2") &&
           repeats >= 1 && repeats <= 1000,
       "invalid settings");
@@ -202,7 +216,9 @@ int main(int argc, char **argv) try {
   require(loss == "gaussian" || loss == "cauchy" || loss == "huber" ||
               loss == "dcs" || (loss == "switch" && !full && method != "isam2"),
           "unknown kernel or unsupported switch mode");
-  const auto steps = parse(full, loss);
+  const bool directional = mode == "yaw-info";
+  require(!directional || loss == "switch", "yaw-info requires switches");
+  const auto steps = parse(full, directional, loss);
   std::cout << std::setprecision(17);
   for (int k = 0; k < repeats; k++) {
     const auto start = Clock::now();

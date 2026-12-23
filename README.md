@@ -61,6 +61,8 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 ### From place recognition to a flight trajectory
 
+**[When two LiDAR loops agree on the wrong altitude](docs/observability.md)** I added full 4×4 loop information to the C++ GTSAM solver and tested an altitude gate on 484 matches. It improved all three synthetic vertical-drift replays, but two insertions on the original nya_01 recording raised RMSE from **7.13 to 10.84 cm**. I replayed each edge separately and kept the extension experimental. [See the comparison](media/observability.png) · [Reproduce the failure](results/slam/observability/)
+
 **[Can a drone correct its position earlier?](docs/bounded.md)** I froze a two-proposal rule on two flights, then tested it inside Nanyang Auditorium. With synthetic drift, the first correction came **89 seconds earlier** and emitted position RMSE fell from **14.56 to 11.98 cm**. A separate limiter held position adjustments to 5 cm per keyframe. The gate missed purely vertical drift. [Compare three flights](media/bounded.png) · [Replay the held-out test](results/slam/bounded/)
 
 **[When should a drone act on a verified loop?](docs/loop-activation.md)** I required three compatible corrections before insertion. On NTU VIRAL eee_02 with synthetic drift, the final trajectory scored **7.55 cm RMSE**. Preserving the positions emitted during replay gave **13.61 cm**. The first correction arrived after 261 seconds. [Compare the timelines](media/loop-activation.png) · [Reproduce the replay](results/slam/activation/)
