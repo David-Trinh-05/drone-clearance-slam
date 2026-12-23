@@ -37,7 +37,7 @@ class Motion:
         hi = np.searchsorted(self.times, stop)
         return lo >= 0 and hi < len(self.times) and np.all(np.diff(self.times[lo : hi + 1]) <= MAX_GAP_S)
 
-    def compensate(self, body, offset_ns, duration_ns, stamp):
+    def compensate(self, body, offset_ns, duration_ns, stamp, *, reserve=False):
         """Point coordinates already include the sensor-to-body translation."""
         if (
             body.ndim != 2
@@ -91,6 +91,9 @@ class Motion:
             "both": both[raw],
             "resampled": both[new],
         }
+        if reserve:
+            # Keep only raw return indices omitted by the final voxel selection.
+            clouds["reserve"] = np.delete(both, new, axis=0)
         return {k: v.astype(np.float32) for k, v in clouds.items()}, stats
 
 
