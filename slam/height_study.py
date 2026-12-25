@@ -21,7 +21,7 @@ from slam.robust_report import rows, write
 POLICIES = ("pair", "pair_full", "full", "current", "verified")
 
 
-def read_votes(path, loops):
+def read_votes(path, loops, *, dispersion=False):
     records = iter(rows(path))
     result = {}
     for case in CASES:
@@ -35,6 +35,9 @@ def read_votes(path, loops):
                 int(r["pairs"]),
                 int(r["support"]),
                 int(r["runner"]),
+                float(r["mad"]) if dispersion else 0.0,
+                float(r["jackknife"]) if dispersion else 0.0,
+                int(r["sectors"]) if dispersion else 0,
             )
             if (
                 not (0 <= v.runner <= v.support <= v.pairs)

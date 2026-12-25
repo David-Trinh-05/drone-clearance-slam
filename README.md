@@ -61,6 +61,8 @@ Replanning includes a map refresh when needed. Scan reception to dispatch includ
 
 ### From place recognition to a flight trajectory
 
+**[Can a drone correct height drift sooner?](docs/adaptive.md)** I combined two LiDAR height estimates in a GTSAM pose graph. With 50 cm of synthetic upward drift on a held-out NTU VIRAL flight, the first vertical correction came **29 seconds earlier** and 3D position RMSE fell from **10.51 to 10.18 cm**. A fixed 13 cm threshold gave the same result on that flight. [Compare five flights](media/adaptive.png) · [Reproduce 360 trials](results/slam/adaptive/)
+
 **[Catching a bad height correction with LiDAR](docs/height.md)** I used LiDAR points excluded from ICP to reject two biased loop closures on nya_01. I froze the rule before testing sbs_02, where it rejected four more corrections and restored position RMSE from **12.39 to 7.28 cm**. With 50 cm of injected upward drift on sbs_02, RMSE fell from **13.87 to 9.06 cm** versus horizontal checks alone. [Compare four flights](media/height.png) · [Replay the experiment](results/slam/height/)
 
 **[When two LiDAR loops agree on the wrong altitude](docs/observability.md)** I added full 4×4 loop information to the C++ GTSAM solver and tested an altitude gate on 484 matches. It improved all three synthetic vertical-drift replays, but two insertions on the original nya_01 recording raised RMSE from **7.13 to 10.84 cm**. I replayed each edge separately and kept the extension experimental. [See the comparison](media/observability.png) · [Reproduce the failure](results/slam/observability/)
