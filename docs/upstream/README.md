@@ -38,6 +38,7 @@ For the first four poses of eee_02 the baseline took 0.0246 ms and the patch too
 ## Correctness
 
 - [Differential checks](check_pairs.py) compared [10,561 calls](cases.json) on each of NumPy 1.26.4 and 2.5.5. They include exhaustive short paths with zero-length steps, float32 and float64 inputs one representable step either side of an acceptance boundary, consecutive mode and nine non-finite cases.
+- [Numerical stress checks](check_extremes.py) compared both modes on float32 and float64 pose sequences, including negative tolerances, subnormal parameters and scales large enough to overflow. The [7,840 calls](extremes.json) matched 6,860 ordered lists and 980 existing exceptions on empty input. These checks suppress numerical warnings and compare exception types and messages. Some inputs overlap the checks above.
 - [CLI comparisons](check_rpe.py) ran `evo_rpe` on four bundled examples with the upstream `all_pairs_meters.json` config. This uses a 1 m target and 0.1% relative tolerance. All saved NumPy arrays and stats.json matched byte for byte. The [report](cli.json) lists the matched files and SHA-256 digests of error arrays.
 - [Local test record](checks.json) covers both source trees. The original passed 146 unit tests and the patch passed 150. The additional tests cover first minima, an exhaustive reference, an adjacent-float boundary and NaN propagation. Black, Ruff and mypy passed on the patched Python source.
 

@@ -31,6 +31,8 @@ done
 export PYTHONPATH="$work/candidate"
 python "$here/check_pairs.py" "$work/original/evo/core/filters.py" | tee "$work/cases.json"
 diff -u "$here/cases.json" "$work/cases.json"
+python "$here/check_extremes.py" "$work/original/evo/core/filters.py" | tee "$work/extremes.json"
+diff -u "$here/extremes.json" "$work/extremes.json"
 python "$here/check_rpe.py" "$work/original" "$work/candidate" | tee "$work/cli.json"
 python "$here/benchmark.py" "$work/original/evo/core/filters.py" "$work/trials.csv" --prefixes "$work/prefixes.csv"
 python - "$here/trials.csv" "$work/trials.csv" <<'PY'
