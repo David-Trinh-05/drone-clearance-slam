@@ -1,4 +1,4 @@
-"""Independent height votes on return indices excluded from the ICP input."""
+"""Height votes on return indices excluded from the ICP input."""
 
 from dataclasses import dataclass
 
@@ -12,10 +12,12 @@ def patches(points, neighbors=12):
     """Extract near-horizontal surface samples in a level frame."""
     if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
         raise ValueError("expected finite xyz")
+    if not isinstance(neighbors, (int, np.integer)) or neighbors < 3:
+        raise ValueError("need at least three neighbors")
     if len(points) < neighbors:
         return points[:0]
     distance, index = cKDTree(points).query(points, k=neighbors)
-    x = points[index]
+    x = points[index].astype(float, copy=False)
     x -= x.mean(axis=1, keepdims=True)
     values, axes = np.linalg.eigh(x.transpose(0, 2, 1) @ x)
     keep = (
@@ -44,6 +46,8 @@ class Vote:
 
 def estimate(anchor, query, xy, yaw):
     """Inputs are two sets of level surface samples and odometry xy/yaw only."""
+    if any(x.ndim != 2 or x.shape[1] != 3 or not np.isfinite(x).all() for x in (anchor, query)):
+        raise ValueError("expected finite xyz patches")
     if np.shape(xy) != (2,) or not np.isfinite([*xy, yaw]).all():
         raise ValueError("invalid planar pose")
     if min(len(anchor), len(query)) == 0:

@@ -19,9 +19,9 @@ ARCHIVE = Path("results/slam/observability")
 AXES = ("x", "y", "z", "yaw")
 
 
-def build(name, sweeps, output):
+def build(name, sweeps, output, front=BOUNDED):
     output.mkdir(exist_ok=True, parents=True)
-    track, data = load(name, BOUNDED)
+    track, data = load(name, front)
     clouds, _ = prepare(name, sweeps, track)
     tilt = Rotation.from_quat(data["tilt"])
     scans = [tilt[k].apply(clouds["resampled"][f"scan{k}"]) for k in range(len(track["stamps"]))]
@@ -47,7 +47,10 @@ def build(name, sweeps, output):
         if k == 0:
             examples = {"anchor": scans[i], "query": scans[j]}
     np.savez_compressed(
-        output / f"{name}.npz", h=matrices, ids=[[r["i"], r["j"]] for r in records], **examples
+        output / f"{name}.npz",
+        h=np.asarray(matrices).reshape(-1, 4, 4),
+        ids=np.asarray([[r["i"], r["j"]] for r in records], dtype=int).reshape(-1, 2),
+        **examples,
     )
     write(output / f"{name}.csv", records)
     print(name, len(records), "loops", flush=True)

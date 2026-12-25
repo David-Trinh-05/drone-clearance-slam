@@ -35,7 +35,7 @@ def footprint(points):
     return bins
 
 
-def grid_seed(left, right, degrees):
+def grid_seed(left, right, degrees, *, surfaces=None):
     a = footprint(left)
     best = None
     for delta in (0, -6, 6):
@@ -45,6 +45,8 @@ def grid_seed(left, right, degrees):
         mid = len(a) - 1
         region = slice(mid - WINDOW, mid + WINDOW + 1)
         score = np.rint(corr[region, region])
+        if surfaces is not None:
+            surfaces.append(score)
         ij = np.argwhere(score == score.max()) - WINDOW
         xy = ij[np.argmin((ij**2).sum(axis=1))]
         key = (score.max(), -abs(delta), -int(xy @ xy))

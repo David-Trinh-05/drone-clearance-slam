@@ -13,6 +13,8 @@ from slam.transfer_loops import yaw
 FLIGHTS = ("eee_02", "eee_03")
 HOLDOUT = "nya_01"
 VIRAL = (*FLIGHTS, HOLDOUT)
+VALIDATION = "sbs_02"
+ALL_FLIGHTS = (*VIRAL, VALIDATION)
 TRANSFER = ("math", *FLIGHTS)
 ROUTES = ("kitti06", "kitti00", *TRANSFER)
 ARCHIVE = Path("results/slam/cross")
@@ -72,7 +74,7 @@ def graph(track):
 
 
 def prepare(name, source, root, output):
-    if name in VIRAL:
+    if name in ALL_FLIGHTS:
         data = flight(source, name)
         stamps = data["stamps"]
         prism = trajectory(source, "/leica/pose/relative")

@@ -27,13 +27,16 @@ def rigid(source, target):
     return result
 
 
-def icp(reference, query, seed, voxel):
+def icp(reference, query, seed, voxel, *, reciprocal=False):
     tree = cKDTree(reference)
     transform = seed.copy()
     for step in range(24):
         aligned = query @ transform[:3, :3].T + transform[:3, 3]
         dist, idx = tree.query(aligned)
         keep = dist < voxel * (3 if step < 6 else 1.5)
+        if reciprocal:
+            reverse = cKDTree(aligned).query(reference)[1]
+            keep &= reverse[idx] == np.arange(len(query))
         if np.count_nonzero(keep) < 80:
             return None
         delta = rigid(aligned[keep], reference[idx[keep]])

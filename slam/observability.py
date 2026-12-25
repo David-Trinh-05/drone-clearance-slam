@@ -21,13 +21,15 @@ def jacobian(rotated_query, normals):
     return np.column_stack((normals, yaw))
 
 
-def curvature(anchor, query, measurement):
+def curvature(anchor, query, measurement, k=12):
     """Return dimensionless mean Gauss-Newton curvature and correspondence count."""
     if any(x.ndim != 2 or x.shape[1] != 3 or not np.isfinite(x).all() for x in (anchor, query)):
         raise ValueError("expected finite xyz scans")
     if np.shape(measurement) != (4,) or not np.isfinite(measurement).all():
         raise ValueError("invalid relative pose")
-    if len(anchor) < 12 or len(query) == 0:
+    if not isinstance(k, (int, np.integer)) or k < 3:
+        raise ValueError("need at least three neighbors")
+    if len(anchor) < k or len(query) == 0:
         return np.zeros((4, 4)), 0
     rotated = rotate(query, measurement[3])
     moved = rotated + measurement[:3]
@@ -36,7 +38,7 @@ def curvature(anchor, query, measurement):
     near = distance < 0.9
     ids, inverse = np.unique(index[near], return_inverse=True)
     targets = anchor[ids]
-    distances, neighbors = tree.query(targets, k=12)
+    distances, neighbors = tree.query(targets, k=k)
     patches = anchor[neighbors]
     centered = patches - patches.mean(axis=1, keepdims=True)
     values, vectors = np.linalg.eigh(centered.transpose(0, 2, 1) @ centered)
@@ -62,15 +64,18 @@ def spectrum(h):
     return values, vectors, (vectors * gains) @ vectors.T
 
 
-def vertical_support(events, weights):
+def vertical_support(events, weights, verified=None):
     """Look only at already released, vertically supported proposals."""
     history = deque()
-    for event, weight in zip(events, weights, strict=True):
+    if verified is None:
+        verified = np.ones(len(weights), dtype=bool)
+    for event, weight, valid in zip(events, weights, verified, strict=True):
         p = event.proposal
         while history and p.release_s - history[0].release_s > HISTORY_S:
             history.popleft()
         if (
-            p.query_s - p.anchor_s < 60
+            not valid
+            or p.query_s - p.anchor_s < 60
             or p.distance > MAX_M + EPS
             or abs(p.correction[3]) > YAW_RAD + EPS
             or abs(p.correction[2]) < 0.15 - EPS

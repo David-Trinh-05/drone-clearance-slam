@@ -97,10 +97,12 @@ class Motion:
         return {k: v.astype(np.float32) for k, v in clouds.items()}, stats
 
 
-def prepare(name, folder, track):
+def prepare(name, folder, track, *, reserve=False):
     estimate = np.loadtxt(f"results/odometry/{name}.csv", delimiter=",", skiprows=1)
     motion = Motion(estimate)
     clouds = {v: {"stamps": track["stamps"], "poses": track["poses"]} for v in VARIANTS}
+    if reserve:
+        clouds["reserve"] = {}
     details = []
     with np.load(folder / f"{name}.npz") as f:
         data = dict(f)
@@ -109,7 +111,9 @@ def prepare(name, folder, track):
     for k, stamp in enumerate(data["stamps"]):
         span = slice(*data["start"][k : k + 2])
         body = data["xyz"][span].astype(float) + data["lever"]
-        variants, stats = motion.compensate(body, data["offset_ns"][span], data["duration_ns"][k], stamp)
+        variants, stats = motion.compensate(
+            body, data["offset_ns"][span], data["duration_ns"][k], stamp, reserve=reserve
+        )
         for variant, xyz in variants.items():
             clouds[variant][f"scan{k}"] = xyz
         details.append(

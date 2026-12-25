@@ -22,14 +22,14 @@ CASES = (*PROFILES, "down")
 POLICIES = ("pair", "pair_full", "extended", "scalar", "diagonal", "full")
 
 
-def measurements(name, folder=ARCHIVE):
-    track, data = load(name, BOUNDED)
+def measurements(name, folder=ARCHIVE, front=BOUNDED):
+    track, data = load(name, front)
     with np.load(folder / f"{name}.npz") as source:
-        ids = [[r["start"], r["end"]] for r in data["loops"]]
+        ids = np.asarray([[r["start"], r["end"]] for r in data["loops"]], dtype=int).reshape(-1, 2)
         h = source["h"]
         if not np.array_equal(ids, source["ids"]) or h.shape != (len(ids), 4, 4):
             raise ValueError("curvatures do not match graph edges")
-    return track, data, np.stack([spectrum(m)[2] for m in h])
+    return track, data, np.asarray([spectrum(m)[2] for m in h]).reshape(-1, 4, 4)
 
 
 def runs(horizontal, vertical, weights):

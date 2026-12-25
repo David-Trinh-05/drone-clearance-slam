@@ -1,0 +1,50 @@
+{
+  "flights": {
+    "eee_02": {
+      "checks": {
+        "recorded_within_1cm": true,
+        "unit_within_1cm": true,
+        "added_vertical": true,
+        "improved_vertical": true,
+        "step_limits": true
+      },
+      "passed": true,
+      "vertical_inconclusive": false
+    },
+    "eee_03": {
+      "checks": {
+        "recorded_within_1cm": true,
+        "unit_within_1cm": true,
+        "added_vertical": true,
+        "improved_vertical": true,
+        "step_limits": true
+      },
+      "passed": true,
+      "vertical_inconclusive": false
+    },
+    "nya_01": {
+      "checks": {
+        "recorded_within_1cm": true,
+        "unit_within_1cm": true,
+        "added_vertical": true,
+        "improved_vertical": true,
+        "step_limits": true,
+        "removed_both": true
+      },
+      "passed": true,
+      "vertical_inconclusive": false
+    },
+    "sbs_02": {
+      "checks": {
+        "recorded_within_1cm": true,
+        "unit_within_1cm": true,
+        "added_vertical": true,
+        "improved_vertical": true,
+        "step_limits": true
+      },
+      "passed": true,
+      "vertical_inconclusive": false
+    }
+  },
+  "passed": true
+}
