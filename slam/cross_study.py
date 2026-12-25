@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from odometry.evaluate import PRISM_IN_BODY
-from slam.cross_data import ALL_FLIGHTS, ARCHIVE, ROUTES, TRANSFER, graph
+from slam.cross_data import ARCHIVE, EVALUATION, ROUTES, TRANSFER, graph
 from slam.cross_front import AXES, METHODS, threshold
 from slam.native_graph import solve
 from slam.place_index import EXCLUDE_S
@@ -67,7 +67,7 @@ def counts(name, records, labels, radius):
 
 def position_errors(name, poses, data, track):
     positions = poses[:, :3].copy()
-    if name in ALL_FLIGHTS:
+    if name in EVALUATION:
         rotation = Rotation.from_euler("z", poses[:, 3]) * Rotation.from_quat(data["tilt"])
         positions += rotation.apply(PRISM_IN_BODY)
     x, y = positions[track["valid"]], track["xyz"]

@@ -35,6 +35,9 @@ class Vote:
     pairs: int
     support: int
     runner: int
+    mad: float = 0.0
+    jackknife: float = 0.0
+    sectors: int = 0
 
     @property
     def reliable(self):
@@ -44,7 +47,7 @@ class Vote:
         return self.reliable and abs(self.height - measured_z) <= 0.08 + 1e-12
 
 
-def estimate(anchor, query, xy, yaw):
+def estimate(anchor, query, xy, yaw, *, dispersion=False):
     """Inputs are two sets of level surface samples and odometry xy/yaw only."""
     if any(x.ndim != 2 or x.shape[1] != 3 or not np.isfinite(x).all() for x in (anchor, query)):
         raise ValueError("expected finite xyz patches")
@@ -69,4 +72,25 @@ def estimate(anchor, query, xy, yaw):
     best = np.argmax(count)
     peak = centers[best]
     runner = count[abs(centers - peak) >= 0.20 - 1e-12].max(initial=0)
-    return Vote(float(np.median(dz[abs(dz - peak) <= 0.075 + 1e-12])), len(dz), int(count[best]), int(runner))
+    members = abs(dz - peak) <= 0.075 + 1e-12
+    heights = dz[members]
+    height = float(np.median(heights))
+    fields = height, len(dz), int(count[best]), int(runner)
+    if not dispersion:
+        return Vote(*fields)
+    locations = anchor[idx[keep][members], :2]
+    mad = float(np.median(abs(heights - height)))
+    jackknife, sectors = sector_spread(heights, locations)
+    return Vote(*fields, mad, jackknife, sectors)
+
+
+def sector_spread(heights, xy):
+    """Leave one occupied azimuth sector out at a time within the winning band."""
+    angle = np.arctan2(xy[:, 1], xy[:, 0])
+    labels = np.floor(angle * 4 / np.pi).astype(int) % 8
+    occupied = np.unique(labels)
+    n = len(occupied)
+    if n < 2:
+        return 0.0, n
+    replicas = np.array([np.median(heights[labels != k]) for k in occupied])
+    return float(np.sqrt((n - 1) / n * np.sum((replicas - replicas.mean()) ** 2))), n

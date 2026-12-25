@@ -11,7 +11,7 @@ from slam.activation import DELAY, stream
 from slam.activation_emission import emit, solve_releases
 from slam.activation_study import CASES, inputs, perturb
 from slam.bounded import STEP_M, STEP_RAD, bounded, pairs
-from slam.cross_data import HOLDOUT, VALIDATION, VIRAL, graph
+from slam.cross_data import ADAPTIVE_TEST, HOLDOUT, VALIDATION, VIRAL, graph
 from slam.cross_front import AXES
 from slam.cross_study import position_errors
 from slam.robust_report import rows, write
@@ -21,7 +21,7 @@ PROFILES = (*CASES, "vertical")
 
 
 def load(name, front):
-    if name not in (HOLDOUT, VALIDATION):
+    if name not in (HOLDOUT, VALIDATION, ADAPTIVE_TEST):
         return inputs(name, "search")
     with np.load(front / f"{name}.npz") as f:
         track = dict(f)

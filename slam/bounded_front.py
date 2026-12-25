@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from slam.cross_data import HOLDOUT, VALIDATION, prepare
+from slam.cross_data import ADAPTIVE_TEST, HOLDOUT, VALIDATION, prepare
 from slam.cross_front import run
 from slam.deskew import prepare as compensate
 from slam.deskew_data import capture
@@ -34,7 +34,7 @@ if __name__ == "__main__":
     parser.add_argument("bag", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--name", choices=(HOLDOUT, VALIDATION), default=HOLDOUT)
+    parser.add_argument("--name", choices=(HOLDOUT, VALIDATION, ADAPTIVE_TEST), default=HOLDOUT)
     parser.add_argument("--sweeps", type=Path)
     args = parser.parse_args()
     build(args.bag, args.output, args.workers, args.name, args.sweeps)

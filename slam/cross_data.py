@@ -15,6 +15,8 @@ HOLDOUT = "nya_01"
 VIRAL = (*FLIGHTS, HOLDOUT)
 VALIDATION = "sbs_02"
 ALL_FLIGHTS = (*VIRAL, VALIDATION)
+ADAPTIVE_TEST = "sbs_01"
+EVALUATION = (*ALL_FLIGHTS, ADAPTIVE_TEST)
 TRANSFER = ("math", *FLIGHTS)
 ROUTES = ("kitti06", "kitti00", *TRANSFER)
 ARCHIVE = Path("results/slam/cross")
@@ -74,7 +76,7 @@ def graph(track):
 
 
 def prepare(name, source, root, output):
-    if name in ALL_FLIGHTS:
+    if name in EVALUATION:
         data = flight(source, name)
         stamps = data["stamps"]
         prism = trajectory(source, "/leica/pose/relative")

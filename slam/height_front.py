@@ -27,7 +27,7 @@ def profile(data, case):
     return chain(data, case)
 
 
-def votes(data, samples):
+def votes(data, samples, *, dispersion=False):
     for case in CASES:
         poses = profile(data, case)
         for loop in data["loops"]:
@@ -35,8 +35,8 @@ def votes(data, samples):
             if j + DELAY >= len(poses):
                 continue
             pose = relative(poses[i], poses[j])
-            vote = estimate(samples[i], samples[j], pose[:2], pose[3])
-            yield {
+            vote = estimate(samples[i], samples[j], pose[:2], pose[3], dispersion=dispersion)
+            record = {
                 "case": case,
                 "i": i,
                 "j": j,
@@ -45,6 +45,9 @@ def votes(data, samples):
                 "support": vote.support,
                 "runner": vote.runner,
             }
+            if dispersion:
+                record.update(mad=repr(vote.mad), jackknife=repr(vote.jackknife), sectors=vote.sectors)
+            yield record
 
 
 def build(name, sweeps, output):
