@@ -1,0 +1,13 @@
+# One already deskewed body-frame keyframe with odometry at the end of the sweep.
+uint32 index
+nav_msgs/Odometry odometry
+sensor_msgs/PointCloud2 cloud
+---
+bool success
+string reason
+bool has_candidate
+uint32 anchor
+uint32 query
+uint8 decision  # Same values as PushKeyframe
+uint32 loop_count
+geometry_msgs/PoseStamped pose

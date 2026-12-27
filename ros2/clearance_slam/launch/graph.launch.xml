@@ -1,0 +1,7 @@
+<launch>
+  <arg name="namespace" default=""/>
+  <arg name="config" default="$(find-pkg-share clearance_slam)/config/graph.yaml"/>
+  <node pkg="clearance_slam" exec="graph_node" namespace="$(var namespace)" output="screen">
+    <param from="$(var config)"/>
+  </node>
+</launch>

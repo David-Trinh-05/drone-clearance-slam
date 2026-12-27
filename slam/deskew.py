@@ -37,7 +37,7 @@ class Motion:
         hi = np.searchsorted(self.times, stop)
         return lo >= 0 and hi < len(self.times) and np.all(np.diff(self.times[lo : hi + 1]) <= MAX_GAP_S)
 
-    def compensate(self, body, offset_ns, duration_ns, stamp, *, reserve=False):
+    def compensate(self, body, offset_ns, duration_ns, stamp, *, reserve=False, full_cloud=False):
         """Point coordinates already include the sensor-to-body translation."""
         if (
             body.ndim != 2
@@ -83,6 +83,8 @@ class Motion:
             )
         else:
             rotated = translated = both = body
+        if full_cloud:
+            return both, stats
         new = representatives(both)
         clouds = {
             "raw": body[raw],

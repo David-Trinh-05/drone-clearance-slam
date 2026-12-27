@@ -1,0 +1,9 @@
+<launch>
+  <arg name="namespace" default=""/>
+  <include file="$(find-pkg-share clearance_slam)/launch/graph.launch.xml">
+    <arg name="namespace" value="$(var namespace)"/>
+  </include>
+  <node pkg="clearance_slam" exec="scan_node" namespace="$(var namespace)" output="screen">
+    <env name="OPENBLAS_NUM_THREADS" value="1"/>
+  </node>
+</launch>

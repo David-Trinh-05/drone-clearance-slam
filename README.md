@@ -8,6 +8,12 @@
 
 The replay is rendered from Gazebo truth, the LiDAR reconstruction and planner decisions recorded during a PX4 SITL flight. The gold path is a planner output and the green path is the flown trajectory. The clearance panel measures the rotor and body envelope against the warehouse geometry.
 
+## Run the ROS 2 package
+
+[Build and launch on Jazzy](ros2/) · [Check the 45 replays](results/ros2/) · [C++ backend](ros2/clearance_slam/src/backend.cpp)
+
+A Python node accepts synchronized LiDAR keyframes and odometry. A C++17 node verifies proposed loops and optimizes the GTSAM graph. Across five flights and nine conditions, all **8,163 proposal decisions** matched the reference experiment. A separate replay reconstructed **205/205 candidate pairs** from SBS 01 point clouds. This package runs independently of the PX4 flight stack below.
+
 ## Architecture
 
 ```mermaid

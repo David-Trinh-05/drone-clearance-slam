@@ -1,0 +1,23 @@
+# One ordered transaction. A candidate for query j becomes available at j + 2.
+std_msgs/Header header
+uint32 index
+float64[4] odom_pose   # x, y, z in m and yaw in rad
+float64 yaw_sigma_rad  # standard deviation of incoming odometry edge, ignored at index 0
+bool has_candidate
+clearance_slam/LoopCandidate candidate
+---
+bool success
+string reason
+# Remaining fields are valid only on success. Peer indices use -1 for no match.
+uint8 NONE=0
+uint8 REJECTED=1
+uint8 HORIZONTAL=2
+uint8 VERTICAL=3
+uint8 decision
+int32 xy_peer
+int32 z_peer
+uint32 loop_count
+float64 step_m
+float64 step_rad
+geometry_msgs/PoseStamped pose
+geometry_msgs/TransformStamped correction

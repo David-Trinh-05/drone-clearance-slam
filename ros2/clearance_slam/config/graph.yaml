@@ -1,0 +1,6 @@
+/**:
+  ros__parameters:
+    map_frame: clearance_map
+    odom_frame: clearance_odom
+    max_keyframes: 2000
+    publish_tf: false
