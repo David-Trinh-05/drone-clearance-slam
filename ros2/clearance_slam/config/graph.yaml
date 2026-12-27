@@ -4,3 +4,4 @@
     odom_frame: clearance_odom
     max_keyframes: 2000
     publish_tf: false
+    solver: batch

@@ -1,6 +1,6 @@
 # From LiDAR returns to graph decisions
 
-[Build the ROS 2 package](../../ros2/) · [Graph replay](replay.csv) · [Scan replay](sbs_01.csv) · [Reference experiment](../../docs/adaptive.md)
+[Timing and iSAM2](performance/) · [Build the ROS 2 package](../../ros2/) · [Graph replay](replay.csv) · [Scan replay](sbs_01.csv) · [Reference experiment](../../docs/adaptive.md)
 
 ## Did the port change any loop decisions?
 

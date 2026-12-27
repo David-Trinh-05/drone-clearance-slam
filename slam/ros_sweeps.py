@@ -5,9 +5,11 @@ import os
 import signal
 import subprocess
 from pathlib import Path
+from time import perf_counter_ns
 
 import numpy as np
 import rclpy
+from ament_index_python.packages import get_package_prefix
 from clearance_slam.srv import PushScan
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import PointField
@@ -17,6 +19,7 @@ from slam.cross_data import graph
 from slam.cross_study import position_errors
 from slam.deskew import Motion
 from slam.robust_report import rows, write
+from slam.ros_metrics import counters, process_id
 from slam.ros_replay import vector
 
 
@@ -41,7 +44,7 @@ def message(k, stamp, points, pose):
     return req
 
 
-def play(node, sweep_path, out):
+def play(node, sweep_path, out, launcher, timings=None):
     client = node.create_client(PushScan, "clearance_scans/push")
     if not client.wait_for_service(timeout_sec=20):
         raise TimeoutError("scan service unavailable")
@@ -52,7 +55,11 @@ def play(node, sweep_path, out):
     if not np.array_equal(track["stamps"], sweeps["stamps"]):
         raise ValueError("different scan timeline")
     motion = Motion(np.loadtxt("results/odometry/sbs_01.csv", delimiter=",", skiprows=1))
-    log, output = [], []
+    log, output, profile = [], [], []
+    if timings:
+        folder = Path(get_package_prefix("clearance_slam")) / "lib/clearance_slam"
+        pid = process_id(launcher, folder / "scan_node")
+        initial = counters(pid)
     for k, stamp in enumerate(track["stamps"]):
         span = slice(*sweeps["start"][k : k + 2])
         xyz, stats = motion.compensate(
@@ -63,8 +70,10 @@ def play(node, sweep_path, out):
             full_cloud=True,
         )
         req = message(k, stamp, xyz, track["poses"][k])
+        start = perf_counter_ns()
         future = client.call_async(req)
         rclpy.spin_until_future_complete(node, future, timeout_sec=60)
+        elapsed = (perf_counter_ns() - start) / 1e6
         if not future.done():
             raise TimeoutError(k)
         res = future.result()
@@ -85,10 +94,17 @@ def play(node, sweep_path, out):
                 "loops": res.loop_count,
             }
         )
+        if timings:
+            metrics = counters(pid)
+            metrics["cpu_s"] -= initial["cpu_s"]
+            profile.append({"k": k, "elapsed_ms": elapsed, "candidate": int(res.has_candidate), **metrics})
         if k % 20 == 0:
             print(k, "frames received through this index", flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     write(out, log)
+    if timings:
+        timings.parent.mkdir(parents=True, exist_ok=True)
+        write(timings, profile)
     expected = [
         (int(r["i"]), int(r["j"]))
         for r in rows(ARCHIVE / "events.csv")
@@ -128,16 +144,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sweeps", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--timings", type=Path)
+    parser.add_argument("--workers", type=int, choices=(1, 2, 3, 4))
     args = parser.parse_args()
+    launch_args = [f"workers:={args.workers}"] if args.workers else []
     ns = f"scans_{os.getpid()}"
     proc = subprocess.Popen(
-        ["ros2", "launch", "clearance_slam", "scans.launch.xml", f"namespace:={ns}"], start_new_session=True
+        ["ros2", "launch", "clearance_slam", "scans.launch.xml", f"namespace:={ns}", *launch_args],
+        start_new_session=True,
     )
     try:
         rclpy.init(args=[])
         node = rclpy.create_node("scan_client", namespace=ns)
         try:
-            play(node, args.sweeps, args.output)
+            play(node, args.sweeps, args.output, proc.pid, args.timings)
         finally:
             node.destroy_node()
             rclpy.try_shutdown()

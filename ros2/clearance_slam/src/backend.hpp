@@ -1,6 +1,7 @@
 #pragma once
 #include <Eigen/Core>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -48,14 +49,29 @@ Pose relative(const Pose &a, const Pose &b);
 Pose compose(const Pose &a, const Pose &b);
 Pose solve(const std::vector<Node> &nodes, const std::vector<Edge> &edges);
 
+enum class Solver { Batch, Isam2 };
+
+class Incremental {
+  struct State;
+  std::unique_ptr<State> state_;
+
+public:
+  Incremental();
+  ~Incremental();
+  Pose update(const std::vector<Node> &nodes, const std::vector<Edge> &edges);
+  void clear();
+};
+
 class Backend {
 public:
-  explicit Backend(uint32_t limit = 2000);
+  explicit Backend(uint32_t limit = 2000, Solver solver = Solver::Batch);
   Output push(const Frame &frame);
   void reset();
 
 private:
   uint32_t limit_;
+  Solver solver_;
+  Incremental incremental_;
   std::vector<Node> nodes_;
   std::vector<Proposal> history_;
   std::vector<Edge> edges_;

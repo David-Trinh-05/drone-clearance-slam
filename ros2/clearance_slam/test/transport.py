@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import rclpy
-from ament_index_python.packages import get_package_prefix
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from clearance_slam.srv import PushKeyframe, PushScan
 from geometry_msgs.msg import PoseStamped, TransformStamped
 from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
@@ -125,7 +125,22 @@ class Transport(unittest.TestCase):
             self.assertEqual(len(poses), 2)
 
     def test_scans(self):
-        with running("ros2", "launch", "clearance_slam", "scans.launch.xml", f"namespace:={self.ns}"):
+        self.room_replay("graph", 1)
+
+    def test_parallel_scans_and_incremental_graph(self):
+        self.room_replay("isam2", 4)
+
+    def room_replay(self, mode, workers):
+        cfg = Path(get_package_share_directory("clearance_slam")) / "config" / f"{mode}.yaml"
+        with running(
+            "ros2",
+            "launch",
+            "clearance_slam",
+            "scans.launch.xml",
+            f"namespace:={self.ns}",
+            f"config:={cfg}",
+            f"workers:={workers}",
+        ):
             client = self.node.create_client(PushScan, "clearance_scans/push")
             bad = room(0)
             bad.odometry.header.stamp.sec += 1
@@ -142,7 +157,7 @@ class Transport(unittest.TestCase):
                 if res.decision == PushKeyframe.Response.HORIZONTAL:
                     accepted.append((res.anchor, res.query))
             print("Accepted room closures", accepted, flush=True)
-            self.assertTrue(accepted)
+            self.assertEqual(accepted, [(2, 14), (3, 15), (4, 16), (5, 17)])
             self.assertEqual(res.loop_count, len(accepted))
             self.assertLess(res.pose.pose.position.x, 0.25)
 

@@ -6,6 +6,7 @@ import subprocess
 from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
+from time import perf_counter_ns
 
 import numpy as np
 import rclpy
@@ -22,16 +23,17 @@ from slam.graph import compose, wrap
 from slam.height_front import profile
 from slam.robust_report import rows, write
 from slam.ros_keyframe import request
+from slam.ros_metrics import counters
 from slam.yaw_model import rates, sigmas
 from slam.yaw_study import model
 
 
 @contextmanager
-def backend():
+def backend(solver):
     # A unique namespace prevents resets from reaching a user's running graph.
     ns = f"/archive_{os.getpid()}"
     exe = Path(get_package_prefix("clearance_slam")) / "lib/clearance_slam/graph_node"
-    proc = subprocess.Popen([str(exe), "--ros-args", "-r", f"__ns:={ns}"])
+    proc = subprocess.Popen([str(exe), "--ros-args", "-r", f"__ns:={ns}", "-p", f"solver:={solver}"])
     try:
         rclpy.init(args=[])
         try:
@@ -54,7 +56,7 @@ def backend():
                         raise RuntimeError(str(result))
                     return result
 
-                yield call
+                yield call, proc.pid
             finally:
                 node.destroy_node()
         finally:
@@ -74,7 +76,7 @@ def vector(p, q):
     return np.array([p.x, p.y, p.z, 2 * np.arctan2(q.z, q.w)])
 
 
-def evaluate(call, name, case, source, expected, events):
+def evaluate(call, name, case, source, expected, events, solver, timings):
     track, data, loops, weights, votes = source
     poses = profile(data, case)
     stamps = data["stamps"]
@@ -90,7 +92,22 @@ def evaluate(call, name, case, source, expected, events):
     inserted = vertical = 0
     for k, pose in enumerate(poses):
         req = request(k, stamps[k], pose, noise[k], candidates.get(k))
+        start = perf_counter_ns()
         reply = call(req)
+        elapsed = perf_counter_ns() - start
+        if timings is not None:
+            timings.append(
+                {
+                    "name": name,
+                    "case": case,
+                    "k": k,
+                    "decision": reply.decision,
+                    "elapsed_ns": elapsed,
+                    "rss_kib": "",
+                    "peak_kib": "",
+                    "cpu_s": "",
+                }
+            )
         # Reference decisions enter only after the transaction is complete.
         decision, xy, z = reply.NONE, -1, -1
         if k in events:
@@ -127,7 +144,10 @@ def evaluate(call, name, case, source, expected, events):
     actual = np.array([np.sqrt(np.mean(errors**2)), np.percentile(errors, 95), *np.max(steps, axis=0)])
     keys = ["rmse_m", "p95_m", "max_step_m", "max_step_deg"]
     ref = np.array([float(expected[key]) for key in keys])
-    np.testing.assert_allclose(actual, ref, atol=1e-6, rtol=0, err_msg=f"{name} {case}")
+    if solver == "batch":
+        np.testing.assert_allclose(actual, ref, atol=1e-6, rtol=0, err_msg=f"{name} {case}")
+    if not np.isfinite(actual).all():
+        raise ValueError("non-finite graph output")
     if not (actual[2] <= 0.050000001 and actual[3] <= 0.250000001):
         raise ValueError("step limit exceeded")
     return dict(
@@ -149,22 +169,37 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--names", nargs="+", choices=EVALUATION, default=EVALUATION)
     parser.add_argument("--cases", nargs="+", choices=CASES, default=CASES)
+    parser.add_argument("--solver", choices=("batch", "isam2"), default="batch")
+    parser.add_argument("--timings", type=Path, help="save ROS round trips and graph process counters")
     args = parser.parse_args()
+    timings = [] if args.timings else None
     expected = {(r["name"], r["case"]): r for r in rows(ARCHIVE / "scores.csv") if r["policy"] == "adaptive"}
     events = defaultdict(dict)
     for r in rows(ARCHIVE / "events.csv"):
         events[r["name"], r["case"]][int(r["j"]) + DELAY] = r
     results = []
-    with backend() as call:
+    with backend(args.solver) as (call, pid):
+        baseline = counters(pid) if args.timings else None
         for name in args.names:
             source = inputs(name, ARCHIVE)
             for case in args.cases:
                 key = name, case
-                result = evaluate(call, name, case, source, expected[key], events[key])
+                result = evaluate(call, name, case, source, expected[key], events[key], args.solver, timings)
+                if timings:
+                    memory = counters(pid)
+                    memory["cpu_s"] -= baseline["cpu_s"]
+                    timings[-1].update(memory)
                 print(name, case, result["inserted"], f"{100 * result['rmse_m']:.4f} cm", flush=True)
                 results.append(result)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     write(args.output, results)
+    if args.timings:
+        args.timings.parent.mkdir(parents=True, exist_ok=True)
+        write(args.timings, timings)
+    if args.solver == "isam2":
+        for r in results:
+            if r["rmse_m"] - r["reference_rmse_m"] > 0.001 or r["p95_m"] - r["reference_p95_m"] > 0.002:
+                raise ValueError(f"incremental replay exceeded error budget: {r}")
 
 
 if __name__ == "__main__":

@@ -107,7 +107,8 @@ Pose compose(const Pose &a, const Pose &b) {
   return p;
 }
 
-Backend::Backend(uint32_t limit) : limit_(limit) {
+Backend::Backend(uint32_t limit, Solver solver)
+    : limit_(limit), solver_(solver) {
   if (!limit || limit > 100000)
     throw std::invalid_argument("max_keyframes must be in [1,100000]");
   nodes_.reserve(limit);
@@ -115,6 +116,7 @@ Backend::Backend(uint32_t limit) : limit_(limit) {
   history_.reserve(limit);
 }
 void Backend::reset() {
+  incremental_.clear();
   nodes_.clear();
   history_.clear();
   edges_.clear();
@@ -158,13 +160,24 @@ Output Backend::push(const Frame &f) {
         out.decision = Decision::Vertical;
       else
         out.decision = Decision::Rejected;
-      if (out.decision != Decision::Rejected) {
+      if (out.decision != Decision::Rejected)
         edges_.push_back(edge);
-        target = solve(nodes_, edges_);
-        check_pose(*target);
-      }
+    }
+    const bool inserted = edges_.size() != old_edges;
+    if (solver_ == Solver::Isam2) {
+      const Pose estimate = incremental_.update(nodes_, edges_);
+      check_pose(estimate);
+      // Propagate the previous target between releases, exactly as in batch
+      // mode.
+      if (inserted)
+        target = estimate;
+    } else if (inserted) {
+      target = solve(nodes_, edges_);
+      check_pose(*target);
     }
   } catch (...) {
+    // An optimizer can throw after partially updating its Bayes tree.
+    incremental_.clear();
     edges_.resize(old_edges);
     nodes_.pop_back();
     throw;

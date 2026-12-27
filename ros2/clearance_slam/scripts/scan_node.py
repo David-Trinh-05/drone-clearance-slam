@@ -2,6 +2,7 @@
 """Synchronous ROS 2 adapter for deskewed LiDAR keyframes and estimated poses."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import numpy as np
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from clearance_slam.srv import PushKeyframe, PushScan
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
@@ -19,7 +21,7 @@ from slam.geometric_gate import AdjacentScans
 from slam.graph import relative, wrap
 from slam.height_check import estimate, patches
 from slam.observability import curvature, spectrum
-from slam.place_index import PlaceIndex, encode, yaw_deg
+from slam.place_index import context_feature, context_match, yaw_deg
 from slam.place_registration import grid_seed
 from slam.ros_keyframe import request
 from slam.temporal_gate import TemporalGate, decisions
@@ -75,22 +77,26 @@ def decode(msg):
         raise ValueError("fewer than 100 occupied voxels")
     reserve = patches(tilt.apply(np.delete(points, idx, axis=0).astype(np.float32)))
     return Sample(
-        t.sec + t.nanosec * 1e-9, pose, np.array([p.x, p.y, p.z, angle]), tilt, scan, reserve, encode(scan)
+        t.sec + t.nanosec * 1e-9,
+        pose,
+        np.array([p.x, p.y, p.z, angle]),
+        tilt,
+        scan,
+        reserve,
+        context_feature(scan),
     )
 
 
-def detect(frames, cutoff):
+def detect(frames, cutoff, pool):
     """Only the prefix ending two scans after the query is visible."""
     j = len(frames) - 3
     if j < 6 or frames[j].time - frames[0].time < 20:
         return None
     stamps = np.array([f.time for f in frames])
     features = [f.descriptor for f in frames]
-    index = PlaceIndex(stamps, *map(np.stack, zip(*features)))
-    ranks = index.query(j, ("context",))
-    if not ranks or ranks["context"].scores[0] < cutoff:
+    best = context_match(stamps, features, j)
+    if best is None or best.scores[0] < cutoff:
         return None
-    best = ranks["context"]
     i = int(best.indices[0])
     a, b = frames[i], frames[j]
     left, right = a.scan.astype(float), b.scan.astype(float)
@@ -106,9 +112,17 @@ def detect(frames, cutoff):
     cache = {f"scan{k}": f.scan for k, f in enumerate(frames)}
     cache.update(stamps=stamps, poses=np.array([f.pose for f in frames]))
     adjacent = AdjacentScans(data, cache)
-    if not adjacent.check(i, j, z).accepted:
-        return None
-    votes = TemporalGate(adjacent).check(i, j, z, j + 2)
+    gate = TemporalGate(adjacent)
+    try:
+        if not adjacent.check(i, j, z).accepted:
+            return None
+        votes = gate.check(i, j, z, j + 2, pool=pool)
+    finally:
+        # The cached bound methods form cycles. Release point arrays immediately.
+        gate.surfaces.cache_clear()
+        adjacent.neighbours.cache_clear()
+        adjacent.center.cache_clear()
+        cache.clear()
     if not decisions(True, votes)["motion"]:
         return None
     h, _ = curvature(a.tilt.apply(left), b.tilt.apply(right), z)
@@ -123,6 +137,12 @@ class ScanNode(Node):
         cfg = Path(get_package_share_directory("clearance_slam")) / "config"
         self.cutoff = json.loads((cfg / "calibration.json").read_text())["threshold"]
         self.noise = json.loads((cfg / "model.json").read_text())
+        workers = self.declare_parameter("workers", 4, ParameterDescriptor(read_only=True)).value
+        if not 1 <= workers <= 4:
+            raise ValueError("workers must be between 1 and 4")
+        self.pool = (
+            ThreadPoolExecutor(max_workers=workers, thread_name_prefix="scan") if workers > 1 else None
+        )
         self.frames = []
         self.failed = False
         self.client = self.create_client(
@@ -145,7 +165,7 @@ class ScanNode(Node):
                     raise ValueError("non-increasing stamp")
                 rate = abs(np.degrees(wrap(f.odom[3] - prev.odom[3]))) / dt
                 sigma = self.noise["turn_rad" if rate >= self.noise["rate_dps"] else "low_rad"]
-            candidate = detect([*self.frames, f], self.cutoff)
+            candidate = detect([*self.frames, f], self.cutoff, self.pool)
             req = request(msg.index, f.time, f.odom, sigma, candidate)
             req.header.stamp = msg.cloud.header.stamp
             if not self.client.wait_for_service(timeout_sec=5):
@@ -182,6 +202,8 @@ def main():
         pass
     finally:
         executor.shutdown()
+        if node.pool is not None:
+            node.pool.shutdown(wait=True)
         node.destroy_node()
         rclpy.try_shutdown()
 

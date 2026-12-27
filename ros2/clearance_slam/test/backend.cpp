@@ -98,10 +98,10 @@ void admissions() {
          "horizontal branch");
 }
 
-void transform() {
+void transform(Solver mode) {
   Pose a(2, -1, 4, 3.14), b(-3, 5, .5, -3.14);
   expect((compose(a, relative(a, b)) - b).norm() < 1e-10, "yaw wrap");
-  Backend g;
+  Backend g(72, mode);
   for (uint32_t k = 0; k < 72; k++) {
     auto f = (k == 62 || k == 64) ? loop(k, 0, true) : frame(k);
     if (f.candidate)
@@ -124,12 +124,53 @@ void transform() {
   expect(r.pose.isZero() && r.loops == 0,
          "reset didn't clear pending correction");
 }
+void incremental() {
+  Backend graph(100, Solver::Isam2);
+  std::vector<Pose> first;
+  for (int pass = 0; pass < 2; ++pass) {
+    unsigned count = 0;
+    for (uint32_t k = 0; k < 100; ++k) {
+      Frame f = (k >= 62 && k % 2 == 0) ? loop(k) : frame(k);
+      if (k == 66) {
+        auto wrong = f;
+        wrong.candidate->query = k;
+        invalid(graph, wrong);
+      }
+      const auto r = graph.push(f);
+      if (k >= 64 && k % 2 == 0)
+        ++count;
+      expect(r.loops == count, "lost switch or duplicate commit");
+      if (!pass)
+        first.push_back(r.pose);
+      else
+        expect((first[k] - r.pose).norm() < 1e-10, "reset retained old tree");
+    }
+    graph.reset();
+  }
+  // Rebuild after dropping derived state, including two delayed edges.
+  Incremental cache;
+  std::vector<Node> nodes;
+  std::vector<Edge> edges;
+  Pose fit;
+  for (uint32_t k = 0; k < 20; ++k) {
+    nodes.push_back({k * 1000000000LL, Pose::Zero(), .001});
+    if (k == 5 || k == 10)
+      edges.push_back({0, k - 2, Pose(.1, 0, 0, 0), Matrix::Identity()});
+    fit = cache.update(nodes, edges);
+  }
+  expect(fit.x() > .01, "incremental factors had no effect");
+  cache.clear();
+  expect((cache.update(nodes, edges) - fit).norm() < 1e-10,
+         "prefix recovery changed pose");
+}
 } // namespace
 
 int main() try {
   validate_retry();
   admissions();
-  transform();
+  transform(Solver::Batch);
+  transform(Solver::Isam2);
+  incremental();
   std::cout << "Backend invariants passed\n";
 } catch (const std::exception &e) {
   std::cerr << e.what() << '\n';

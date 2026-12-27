@@ -52,6 +52,15 @@ class GraphNode final : public rclcpp::Node {
     return declare_parameter<T>(name, fallback, descriptor);
   }
 
+  aerial::Solver solver() {
+    const auto name = setting<std::string>("solver", "batch");
+    if (name == "batch")
+      return aerial::Solver::Batch;
+    if (name == "isam2")
+      return aerial::Solver::Isam2;
+    throw std::invalid_argument("solver must be batch or isam2");
+  }
+
   uint32_t capacity() {
     const auto n = setting<int64_t>("max_keyframes", 2000);
     if (n < 1 || n > 100000)
@@ -60,7 +69,7 @@ class GraphNode final : public rclcpp::Node {
   }
 
 public:
-  GraphNode() : Node("clearance_graph"), graph_(capacity()) {
+  GraphNode() : Node("clearance_graph"), graph_(capacity(), solver()) {
     map_ = setting<std::string>("map_frame", "clearance_map");
     odom_ = setting<std::string>("odom_frame", "clearance_odom");
     for (const auto &name : {map_, odom_})

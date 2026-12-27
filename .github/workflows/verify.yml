@@ -72,7 +72,7 @@ jobs:
             libboost-all-dev libtbb-dev libeigen3-dev python3-scipy ros-jazzy-gtsam \
             ros-jazzy-nav-msgs ros-jazzy-sensor-msgs-py ros-jazzy-tf2-ros ros-jazzy-std-srvs \
             ros-jazzy-launch-xml ros-jazzy-rosidl-default-generators
-      - name: Build, test both nodes and replay the 45 archived graphs
+      - name: Build and replay 45 ROS graphs with batch and incremental solvers
         shell: bash
         run: |
           source /opt/ros/jazzy/setup.bash

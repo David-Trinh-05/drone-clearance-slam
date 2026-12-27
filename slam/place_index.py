@@ -102,3 +102,24 @@ class PlaceIndex:
             if "exhaustive" in methods:
                 out["exhaustive"] = ranked(ids, scores.max(axis=1), scores.argmax(axis=1))
         return out
+
+
+def context_feature(scan):
+    """Cache the ring key and FFT for one keyframe. Preserve PlaceIndex precision."""
+    image, _ = encode(scan)
+    return image.mean(axis=1, dtype=float), spectrum(image[None])[0]
+
+
+def context_match(stamps, features, j):
+    """Rank a causal shortlist without rebuilding the spectrum of the prefix."""
+    if not 0 <= j < len(stamps) or len(stamps) != len(features):
+        raise ValueError("invalid context query")
+    n = int(np.searchsorted(stamps[:j], stamps[j] - EXCLUDE_S, side="right"))
+    if not n:
+        return None
+    key, query = features[j]
+    keys = np.stack([f[0] for f in features[:n]])
+    distances = np.linalg.norm(keys - key, axis=1)
+    subset = ranked(np.arange(n), -distances).indices[:SHORTLIST]
+    scores = similarities(np.stack([features[i][1] for i in subset]), query)
+    return ranked(subset, scores.max(axis=1), scores.argmax(axis=1))

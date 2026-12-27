@@ -10,7 +10,15 @@ import numpy as np
 
 from slam.place_data import ARCHIVE, ROUTES
 from slam.place_history import prior_support
-from slam.place_index import PlaceIndex, encode, similarities, spectrum, yaw_deg
+from slam.place_index import (
+    PlaceIndex,
+    context_feature,
+    context_match,
+    encode,
+    similarities,
+    spectrum,
+    yaw_deg,
+)
 from slam.place_registration import grid_seed, register, score, transform
 from slam.place_report import report
 from slam.place_study import fit, index_for, run, truth
@@ -18,6 +26,25 @@ from slam.robust_report import rows
 
 
 class PlaceTests(unittest.TestCase):
+    def test_streaming_context_matches_batch_with_ties_and_exclusion(self):
+        rng = np.random.default_rng(51)
+        scans = [rng.uniform(-10, 10, (180, 3)) for _ in range(57)]
+        scans[7] = scans[1]
+        scans[30] = scans[1]
+        stamps = np.arange(len(scans), dtype=float)
+        features = [context_feature(s) for s in scans]
+        index = PlaceIndex(stamps, *map(np.stack, zip(*(encode(s) for s in scans))))
+        for j in range(len(scans)):
+            expected = index.query(j, ("context",)).get("context")
+            actual = context_match(stamps[: j + 1], features[: j + 1], j)
+            if expected is None:
+                self.assertIsNone(actual)
+                continue
+            for field in ("indices", "scores", "shifts"):
+                np.testing.assert_array_equal(getattr(actual, field), getattr(expected, field))
+        with self.assertRaises(ValueError):
+            context_match(stamps, features[:-1], 1)
+
     def test_encoding_boundaries(self):
         image, _ = encode([[2, 0, 1], [2, 0, 2], [80, 0, 8], [0, 0, 8], [1, -1e-3, -1], [5, 0, -4]])
         self.assertEqual(image[0, 0], 4)

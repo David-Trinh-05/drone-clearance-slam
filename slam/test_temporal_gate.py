@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -71,6 +72,15 @@ class TemporalGateTests(unittest.TestCase):
         self.assertEqual(votes, gate.check(2, 107, z, 110))
         self.assertTrue(consensus(votes, True))
         self.assertTrue(all(0 <= v.anchor <= 5 for v in votes))
+
+    def test_parallel_votes_are_ordered_and_match_serial(self):
+        z = inputs("kitti07")["loops"][0]["transform"]
+        expected = load("kitti07").check(2, 107, z, 109)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for _ in range(3):
+                gate = load("kitti07")
+                self.assertIsNone(gate.check(2, 107, z, 108, pool=pool))
+                self.assertEqual(gate.check(2, 107, z, 109, pool=pool), expected)
 
     def test_no_lookahead_beyond_deadline(self):
         gate = load("kitti05")

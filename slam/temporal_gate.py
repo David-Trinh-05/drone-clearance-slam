@@ -1,5 +1,6 @@
 """Delayed verification of a level-frame loop using neighbouring SE(3) registrations."""
 
+from concurrent.futures import wait
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -110,7 +111,7 @@ class TemporalGate:
             return Vote(offset, k, score)
         return Vote(offset, k, score, *cycle(predicted, fit[0]))
 
-    def check(self, i, j, z, available, *, register=True):
+    def check(self, i, j, z, available, *, register=True, pool=None):
         """Call with the last received keyframe. None means pending, () means unavailable."""
         if not 0 <= i < j <= available < len(self.poses):
             raise ValueError("invalid endpoints or observation horizon")
@@ -120,10 +121,15 @@ class TemporalGate:
         if j + 2 > available:
             return None if available < len(self.poses) - 1 else ()
         anchors = np.arange(max(0, i - 3), i + 4)
-        votes = []
+        jobs = []
         for offset in OFFSETS:
             q = j + offset
             predicted = self.poses[i] @ transform @ np.linalg.inv(self.poses[j]) @ self.poses[q]
             k = int(anchors[np.argmin(np.linalg.norm(self.poses[anchors, :3, 3] - predicted[:3, 3], axis=1))])
-            votes.append(self.observe(offset, k, q, np.linalg.inv(self.poses[k]) @ predicted, register))
-        return tuple(votes)
+            jobs.append((offset, k, q, np.linalg.inv(self.poses[k]) @ predicted, register))
+        if pool is None:
+            return tuple(self.observe(*job) for job in jobs)
+        # Join all readers before the caller releases this keyframe's caches.
+        futures = [pool.submit(self.observe, *job) for job in jobs]
+        wait(futures)
+        return tuple(f.result() for f in futures)

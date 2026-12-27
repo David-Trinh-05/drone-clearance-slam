@@ -2,7 +2,7 @@
 
 This package turns the [height verification experiment](../docs/adaptive.md) into a pair of ROS 2 nodes. The Python node finds places, aligns LiDAR scans and checks neighbouring observations. The C++17 node decides which constraints enter GTSAM, solves the current graph and emits a bounded correction. Either a scan client or an existing front end can drive the graph.
 
-[Replay results](../results/ros2/) · [C++ core](clearance_slam/src/backend.cpp) · [Solver](clearance_slam/src/solve.cpp) · [Scan node](clearance_slam/scripts/scan_node.py) · [Tests](clearance_slam/test/)
+[Latency and memory](../results/ros2/performance/) · [Replay results](../results/ros2/) · [C++ core](clearance_slam/src/backend.cpp) · [Solver](clearance_slam/src/solve.cpp) · [Scan node](clearance_slam/scripts/scan_node.py) · [Tests](clearance_slam/test/)
 
 ~~~mermaid
 flowchart LR
@@ -73,7 +73,7 @@ The [PushKeyframe](clearance_slam/srv/PushKeyframe.srv) service at **/clearance_
 | HORIZONTAL | Inserted the original measurement after horizontal consensus |
 | VERTICAL | Inserted a blended Z measurement with adjusted information |
 
-A peer index of −1 means no supporting query. The current graph prefix is rebuilt on insertion with switchable factors and a QR solve. At each keyframe the output can move at most 5 cm and 0.25° relative to the propagated pose. These bounds apply to the correction step, excluding vehicle motion. Emitted poses stay immutable.
+A peer index of −1 means no supporting query. The default solver rebuilds the current graph prefix on insertion with switchable factors and a QR solve. At each keyframe the output can move at most 5 cm and 0.25° relative to the propagated pose. These bounds apply to the correction step, excluding vehicle motion. Emitted poses stay immutable.
 
 | Output | Type | Meaning |
 |---|---|---|
@@ -81,7 +81,18 @@ A peer index of −1 means no supporting query. The current graph prefix is rebu
 | /clearance_graph/correction | geometry_msgs/TransformStamped | Transform mapping odometry coordinates into clearance_map |
 | /tf | tf2_msgs/TFMessage | The same transform when publish_tf is enabled |
 
-The outputs preserve the keyframe timestamp. The [startup parameters](clearance_slam/config/graph.yaml) are read-only. The graph-only launch accepts a config file and namespace. The combined launch uses the default frame names. Only enable TF when this node is the sole authority for the map-to-odom edge. The optional namespace changes ROS names and leaves TF frame names intact.
+The outputs preserve the keyframe timestamp. The [startup parameters](clearance_slam/config/graph.yaml) are read-only. The graph-only launch accepts a config file and namespace. The scan adapter requires the default frame names. Only enable TF when this node is the sole authority for the map-to-odom edge. The optional namespace changes ROS names and leaves TF frame names intact.
+
+## Choose a solver and worker count
+
+Both launch files accept a graph config. The default **batch** solver reproduces the reference replay. For **isam2**, start a fresh graph with the incremental preset. The combined launch also accepts one to four workers for the four neighbouring scan checks. The default is four. Set one to run those checks sequentially.
+
+~~~bash
+cfg="$(ros2 pkg prefix --share clearance_slam)/config/isam2.yaml"
+ros2 launch clearance_slam scans.launch.xml config:="$cfg" workers:=4
+~~~
+
+For a graph-only demo use **graph.launch.xml** with the same config argument and omit workers. Use one solver for the whole session. The incremental mode updates a persistent Bayes tree on every keyframe, including frames without loops. Only an accepted loop changes the correction target. Reset drops both the graph history and the tree. A failed update discards the derived tree and the next request rebuilds it from the committed prefix. [Compare the trade-offs](../results/ros2/performance/).
 
 ## Run the checks
 
@@ -92,8 +103,8 @@ source /opt/ros/jazzy/setup.bash
 bash ros2/verify.sh
 ~~~
 
-This builds with colcon, runs CTest, starts the installed nodes for the room and transport checks, then replays 45 graph scenarios. [Replaying real LiDAR](../results/ros2/) is a separate test that needs the original timed sweeps.
+This builds with colcon, runs CTest, starts the installed nodes for the room and transport checks, then replays 45 graph scenarios with each solver. [Replaying real LiDAR](../results/ros2/) is a separate test that needs the original timed sweeps.
 
 ## Operating limits
 
-This is a keyframe SLAM pipeline downstream of an odometry source. The package does not estimate motion from raw IMU packets, command PX4 or replace the local control path. Python retrieval rebuilds the index from the available prefix and retains scan history. Each accepted edge invokes a batch solve. Use one request in flight, allow for processing delays and stop at the configured capacity of 2,000 keyframes by default. The scan adapter also caps sessions at 2,000. The experiments establish replay behaviour. Onboard timing and flight safety require separate evaluation.
+This is a keyframe SLAM pipeline downstream of an odometry source. The package does not estimate motion from raw IMU packets, command PX4 or replace the local control path. Python retrieval stores each ring key and spectrum once, then searches the eligible prefix. Both solvers retain graph history. Memory grows with session length. Use one request in flight, allow for processing delays and stop at the configured capacity of 2,000 keyframes by default. The scan adapter also caps sessions at 2,000. The experiments establish replay behaviour. Onboard timing and flight safety require separate evaluation.

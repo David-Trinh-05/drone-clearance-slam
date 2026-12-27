@@ -16,3 +16,5 @@ colcon test-result --verbose
 python3 "$root/ros2/clearance_slam/test/transport.py"
 cd "$root"
 python3 -m slam.ros_replay results_local/ros2-replay.csv
+python3 -m slam.ros_replay results_local/ros2-isam2.csv --solver isam2
+python3 -m unittest slam.test_ros_performance -v

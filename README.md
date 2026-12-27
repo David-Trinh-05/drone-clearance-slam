@@ -14,6 +14,8 @@ The replay is rendered from Gazebo truth, the LiDAR reconstruction and planner d
 
 A Python node accepts synchronized LiDAR keyframes and odometry. A C++17 node verifies proposed loops and optimizes the GTSAM graph. Across five flights and nine conditions, all **8,163 proposal decisions** matched the reference experiment. A separate replay reconstructed **205/205 candidate pairs** from SBS 01 point clouds. This package runs independently of the PX4 flight stack below.
 
+**[ROS 2 latency and memory](results/ros2/performance/)** I added incremental iSAM2 updates and parallelized four neighbouring scan registrations. On the local graph service, P95 latency for loop insertions fell from **25.64 to 8.29 ms**. Requests without an insertion rose from **0.58 to 0.96 ms**. [Compare the distributions](media/performance.png) · [Choose a configuration](ros2/#choose-a-solver-and-worker-count)
+
 ## Architecture
 
 ```mermaid
