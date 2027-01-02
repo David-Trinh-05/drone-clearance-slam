@@ -36,12 +36,12 @@ struct Node {
   double yaw_sigma;
 };
 struct Proposal {
-  uint32_t i, j;
+  uint32_t i, j, release;
   Pose delta;
   bool xy, z;
 };
 struct Edge {
-  uint32_t i, j;
+  uint32_t i, j, release;
   Pose measurement;
   Matrix weight;
 };
@@ -49,6 +49,7 @@ Pose relative(const Pose &a, const Pose &b);
 Pose compose(const Pose &a, const Pose &b);
 Pose solve(const std::vector<Node> &nodes, const std::vector<Edge> &edges);
 
+enum class Verification { Fixed, Past, Strict, Adaptive };
 enum class Solver { Batch, Isam2 };
 
 class Incremental {
@@ -64,16 +65,19 @@ public:
 
 class Backend {
 public:
-  explicit Backend(uint32_t limit = 2000, Solver solver = Solver::Batch);
+  explicit Backend(uint32_t limit = 2000, Solver solver = Solver::Batch,
+                   Verification verification = Verification::Fixed);
   Output push(const Frame &frame);
   void reset();
 
 private:
   uint32_t limit_;
   Solver solver_;
+  Verification verification_;
   Incremental incremental_;
   std::vector<Node> nodes_;
   std::vector<Proposal> history_;
+  std::optional<uint32_t> last_query_;
   std::vector<Edge> edges_;
   std::optional<Pose> target_;
   Pose emitted_ = Pose::Zero();

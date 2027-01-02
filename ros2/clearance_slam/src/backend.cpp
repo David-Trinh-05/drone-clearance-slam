@@ -21,9 +21,17 @@ void check_pose(const Pose &p) {
   if (!p.allFinite() || p.cwiseAbs().maxCoeff() > 1e6)
     throw std::invalid_argument("invalid pose");
 }
-void validate(const Candidate &c, uint32_t index) {
-  if (index < 3 || c.query != index - 2 || c.anchor >= c.query)
-    throw std::invalid_argument("invalid loop endpoints or release index");
+void validate(const Candidate &c, uint32_t index, Verification mode) {
+  if (c.query > index || c.anchor >= c.query)
+    throw std::invalid_argument("invalid loop endpoints");
+  const auto delay = index - c.query;
+  const bool allowed =
+      (mode == Verification::Fixed && delay == 2) ||
+      (mode == Verification::Strict && delay == 1) ||
+      (mode == Verification::Past && delay == 0) ||
+      (mode == Verification::Adaptive && (delay == 1 || delay == 2));
+  if (!allowed)
+    throw std::invalid_argument("invalid loop release index");
   check_pose(c.relative);
   const auto &w = c.information;
   if (!w.allFinite() || !w.isApprox(w.transpose(), 1e-10) ||
@@ -50,13 +58,16 @@ Proposal match(const Candidate &c, const std::vector<Node> &nodes,
   auto age = nodes[j].stamp - nodes[i].stamp;
   const bool valid =
       d.head<3>().norm() <= 2 + eps && std::abs(d[3]) <= 5 * degree + eps;
-  Proposal p{i, j, d,
+  Proposal p{i,
+             j,
+             static_cast<uint32_t>(nodes.size() - 1),
+             d,
              valid && age >= 20 * second && d.head<2>().norm() >= .15 - eps,
              valid && age >= 60 * second && std::abs(d.z()) >= .15 - eps &&
                  c.information(2, 2) >= .5};
   for (auto it = history.rbegin(); it != history.rend(); ++it) {
     const auto &q = *it;
-    if (nodes.back().stamp - nodes[q.j + 2].stamp > 12 * second)
+    if (nodes.back().stamp - nodes[q.release].stamp > 12 * second)
       break;
     if (i == q.j || std::abs(nodes[i].stamp - nodes[q.i].stamp) < 2 * second ||
         nodes[j].stamp - nodes[q.j].stamp < 2 * second)
@@ -107,8 +118,8 @@ Pose compose(const Pose &a, const Pose &b) {
   return p;
 }
 
-Backend::Backend(uint32_t limit, Solver solver)
-    : limit_(limit), solver_(solver) {
+Backend::Backend(uint32_t limit, Solver solver, Verification verification)
+    : limit_(limit), solver_(solver), verification_(verification) {
   if (!limit || limit > 100000)
     throw std::invalid_argument("max_keyframes must be in [1,100000]");
   nodes_.reserve(limit);
@@ -119,6 +130,7 @@ void Backend::reset() {
   incremental_.clear();
   nodes_.clear();
   history_.clear();
+  last_query_.reset();
   edges_.clear();
   target_.reset();
   emitted_.setZero();
@@ -134,8 +146,11 @@ Output Backend::push(const Frame &f) {
   if (f.index && !(f.yaw_sigma >= 1e-8 && f.yaw_sigma <= 3.142))
     throw std::invalid_argument("invalid yaw sigma");
   check_pose(f.odom);
-  if (f.candidate)
-    validate(*f.candidate, f.index);
+  if (f.candidate) {
+    validate(*f.candidate, f.index, verification_);
+    if (last_query_ && f.candidate->query <= *last_query_)
+      throw std::invalid_argument("duplicate or reordered loop query");
+  }
 
   Output out;
   out.pose = f.odom;
@@ -153,7 +168,7 @@ Output Backend::push(const Frame &f) {
     if (f.candidate) {
       const Candidate &c = *f.candidate;
       proposal = match(c, nodes_, history_, out);
-      Edge edge{c.anchor, c.query, c.relative, c.information};
+      Edge edge{c.anchor, c.query, f.index, c.relative, c.information};
       if (out.xy_peer >= 0)
         out.decision = Decision::Horizontal;
       else if (out.z_peer >= 0 && blend(c, edge))
@@ -198,6 +213,8 @@ Output Backend::push(const Frame &f) {
   out.correction = out.pose - rotate(f.odom, yaw);
   out.correction[3] = yaw;
   out.loops = edges_.size();
+  if (proposal)
+    last_query_ = proposal->j;
   if (proposal && (proposal->xy || proposal->z))
     history_.push_back(*proposal);
   emitted_ = out.pose;

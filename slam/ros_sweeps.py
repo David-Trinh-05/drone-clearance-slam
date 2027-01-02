@@ -23,6 +23,7 @@ from slam.robust_report import rows, write
 from slam.ros_metrics import counters, process_id
 from slam.ros_pacing import schedule, wait_until
 from slam.ros_replay import vector
+from slam.temporal_gate import WINDOWS
 
 
 def message(k, stamp, points, pose):
@@ -46,7 +47,19 @@ def message(k, stamp, points, pose):
     return req
 
 
-def play(node, sweep_path, out, launcher, timings=None, *, rate=None, timeline=None, case="recorded"):
+def play(
+    node,
+    sweep_path,
+    out,
+    launcher,
+    timings=None,
+    *,
+    rate=None,
+    timeline=None,
+    case="recorded",
+    verification="fixed",
+    estimates=None,
+):
     client = node.create_client(PushScan, "clearance_scans/push")
     if not client.wait_for_service(timeout_sec=20):
         raise TimeoutError("scan service unavailable")
@@ -157,13 +170,23 @@ def play(node, sweep_path, out, launcher, timings=None, *, rate=None, timeline=N
         for r in rows(ARCHIVE / "scores.csv")
         if (r["name"], r["case"], r["policy"]) == ("sbs_01", case, "adaptive")
     )
-    if (
+    if not np.isfinite(rmse):
+        raise ValueError("nonfinite trajectory score")
+    if verification == "fixed" and (
         found != expected
         or log[-1]["loops"] != int(score["inserted"])
-        or not np.isfinite(rmse)
         or abs(rmse - float(score["rmse_m"])) > 1e-6
     ):
         raise ValueError("scan replay differs from archived proposals or score")
+    if estimates is not None:
+        estimates.parent.mkdir(parents=True, exist_ok=True)
+        write(
+            estimates,
+            [
+                dict(row, verification=verification, case=case, x=p[0], y=p[1], z=p[2], yaw=p[3])
+                for row, p in zip(log, output, strict=True)
+            ],
+        )
     if timeline is not None:
         timeline.parent.mkdir(parents=True, exist_ok=True)
         write(timeline, trace)
@@ -174,6 +197,10 @@ def main():
     parser.add_argument("sweeps", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--timings", type=Path)
+    parser.add_argument("--verification", choices=WINDOWS, default="fixed")
+    parser.add_argument(
+        "--estimates", type=Path, help="save corrected poses and loop decisions for comparison"
+    )
     parser.add_argument(
         "--case",
         choices=("recorded", "vertical"),
@@ -188,10 +215,14 @@ def main():
         parser.error("--rate and --timeline must be used together")
     if args.rate is not None and (not np.isfinite(args.rate) or args.rate <= 0):
         parser.error("--rate must be finite and positive")
-    outputs = [p.resolve() for p in (args.output, args.timings, args.timeline) if p is not None]
+    outputs = [
+        p.resolve() for p in (args.output, args.timings, args.timeline, args.estimates) if p is not None
+    ]
     if len(set(outputs)) != len(outputs) or args.sweeps.resolve() in outputs:
         parser.error("input and output files must be distinct")
     launch_args = [f"workers:={args.workers}"] if args.workers else []
+    if args.verification != "fixed":
+        launch_args.append(f"verification:={args.verification}")
     ns = f"scans_{os.getpid()}"
     proc = subprocess.Popen(
         ["ros2", "launch", "clearance_slam", "scans.launch.xml", f"namespace:={ns}", *launch_args],
@@ -210,6 +241,8 @@ def main():
                 rate=args.rate,
                 timeline=args.timeline,
                 case=args.case,
+                verification=args.verification,
+                estimates=args.estimates,
             )
         finally:
             node.destroy_node()

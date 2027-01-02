@@ -121,11 +121,11 @@ class AdjacentScans:
             raise ValueError("invalid scan")
         return Surface(self.tilt[i].apply(points))
 
-    def _neighbours(self, i):
-        if i < 1 or i + 1 >= len(self.raw):
+    def _neighbours(self, i, past=False):
+        if i < (2 if past else 1) or i + (0 if past else 1) >= len(self.raw):
             return Surface(np.empty((0, 3)))
         clouds = []
-        for k in (i - 1, i + 1):
+        for k in (i - 2, i - 1) if past else (i - 1, i + 1):
             offset = rotate(self.raw[k, :3] - self.raw[i, :3], -self.raw[i, 3])
             points = rotate(self.center(k).points, self.raw[k, 3] - self.raw[i, 3]) + offset
             clouds.append(points[np.linalg.norm(points, axis=1) < 35.0])
@@ -133,12 +133,12 @@ class AdjacentScans:
         _, ids = np.unique(np.floor(combined / 0.55).astype(int), axis=0, return_index=True)
         return Surface(combined[ids])
 
-    def check(self, i, j, pose):
+    def check(self, i, j, pose, *, past=False):
         if not 0 <= i < j < len(self.raw):
             raise ValueError("invalid endpoints")
-        if j - i < 3 or i == 0 or j + 1 >= len(self.raw):
+        if j - i < 3 or i == 0 or (not past and j + 1 >= len(self.raw)):
             return Decision("missing_context")
-        return verify(self.neighbours(i), self.neighbours(j), pose)
+        return verify(self.neighbours(i), self.neighbours(j, past), pose)
 
     def filter_edges(self, edges):
         """Select graph inputs before solving. Preserve every odometry factor."""

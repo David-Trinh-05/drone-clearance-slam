@@ -18,6 +18,8 @@ A Python node accepts synchronized LiDAR keyframes and odometry. A C++17 node ve
 
 **[How old is a loop decision?](results/ros2/latency/)** At recorded speed on SBS 01, the verifier waited for two more keyframes before checking each proposal. P95 decision age was **3.22 s** from scheduled query to reply. At 8× playback, up to 85 later frames were already due when a reply arrived. [Compare the three speeds](media/decision-age.png)
 
+**[Early verification](results/ros2/early/)** I tested whether the fourth motion vote could still change the decision. The adaptive policy released 150 of 205 SBS 01 proposals one frame sooner and kept all 205 pairs. On the 195 pairs shared by four policies, P95 fell from **3.22 to 2.26 s**. With injected vertical drift, position RMSE increased by 0.41 mm. [Compare the four policies](media/early-release.png)
+
 ## Architecture
 
 ```mermaid

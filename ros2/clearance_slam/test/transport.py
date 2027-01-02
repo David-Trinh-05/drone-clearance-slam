@@ -130,7 +130,10 @@ class Transport(unittest.TestCase):
     def test_parallel_scans_and_incremental_graph(self):
         self.room_replay("isam2", 4)
 
-    def room_replay(self, mode, workers):
+    def test_adaptive_release(self):
+        self.room_replay("isam2", 4, "adaptive")
+
+    def room_replay(self, mode, workers, verification="fixed"):
         cfg = Path(get_package_share_directory("clearance_slam")) / "config" / f"{mode}.yaml"
         with running(
             "ros2",
@@ -140,6 +143,7 @@ class Transport(unittest.TestCase):
             f"namespace:={self.ns}",
             f"config:={cfg}",
             f"workers:={workers}",
+            f"verification:={verification}",
         ):
             client = self.node.create_client(PushScan, "clearance_scans/push")
             bad = room(0)
@@ -153,11 +157,14 @@ class Transport(unittest.TestCase):
                 res = self.call(client, room(k))
                 self.assertTrue(res.success, res.reason)
                 if res.has_candidate:
-                    self.assertEqual(res.query + 2, k)
+                    self.assertEqual(res.query + (1 if verification == "adaptive" else 2), k)
                 if res.decision == PushKeyframe.Response.HORIZONTAL:
                     accepted.append((res.anchor, res.query))
             print("Accepted room closures", accepted, flush=True)
-            self.assertEqual(accepted, [(2, 14), (3, 15), (4, 16), (5, 17)])
+            expected = [(2, 14), (3, 15), (4, 16), (5, 17)]
+            if verification == "adaptive":
+                expected.append((6, 18))
+            self.assertEqual(accepted, expected)
             self.assertEqual(res.loop_count, len(accepted))
             self.assertLess(res.pose.pose.position.x, 0.25)
 

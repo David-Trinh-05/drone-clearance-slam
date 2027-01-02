@@ -37,7 +37,7 @@ def reference(case):
     return log
 
 
-def measurements(trace, stamps, rate, expected):
+def measurements(trace, stamps, rate, expected, *, delays=(DELAY,)):
     """All offsets use one monotonic clock. Each request waits for its predecessor."""
     due = schedule(stamps, rate)
     for k, (r, ref, offset) in enumerate(zip(trace, expected, due, strict=True)):
@@ -55,7 +55,7 @@ def measurements(trace, stamps, rate, expected):
     candidate = col("decision") > 0
     k = np.flatnonzero(candidate)
     queries = np.array([int(trace[i]["query"]) for i in k], dtype=int)
-    if np.any(queries < 0) or np.any(queries + DELAY != k):
+    if np.any(queries < 0) or not np.isin(k - queries, delays).all():
         raise ValueError("unexpected look-ahead")
     # Count later scheduled frames strictly before this response. Finishing
     # exactly on the next release is on time. The final frame has no deadline.

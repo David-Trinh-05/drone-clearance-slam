@@ -95,7 +95,8 @@ Pose Incremental::update(const std::vector<Node> &nodes,
       seed = compose(s.tree.calculateEstimate<Pose>(j - 1),
                      relative(nodes[j - 1].odom, seed));
     addState(added, initial, nodes, j, seed);
-    const bool loop = s.switches < edges.size() && edges[s.switches].j + 2 == j;
+    const bool loop =
+        s.switches < edges.size() && edges[s.switches].release == j;
     if (loop) {
       // Graph size changes every frame. Switch keys must never alias pose keys.
       addSwitch(added, initial, edges[s.switches],

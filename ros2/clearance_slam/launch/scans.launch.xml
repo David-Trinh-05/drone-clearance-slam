@@ -1,13 +1,16 @@
 <launch>
   <arg name="namespace" default=""/>
+  <arg name="verification" default="fixed"/>
   <arg name="config" default="$(find-pkg-share clearance_slam)/config/graph.yaml"/>
   <arg name="workers" default="4"/>
   <include file="$(find-pkg-share clearance_slam)/launch/graph.launch.xml">
+    <arg name="verification" value="$(var verification)"/>
     <arg name="config" value="$(var config)"/>
     <arg name="namespace" value="$(var namespace)"/>
   </include>
   <node pkg="clearance_slam" exec="scan_node" namespace="$(var namespace)" output="screen">
     <param name="workers" value="$(var workers)"/>
     <env name="OPENBLAS_NUM_THREADS" value="1"/>
+    <param name="verification" value="$(var verification)"/>
   </node>
 </launch>

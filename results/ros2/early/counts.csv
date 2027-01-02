@@ -1,0 +1,5 @@
+policy,accurate,inaccurate,kept_accurate,kept_inaccurate,missed_accurate
+fixed,104,247,56,19,48
+past,104,247,48,19,56
+strict,104,247,49,18,55
+adaptive,104,247,56,19,48

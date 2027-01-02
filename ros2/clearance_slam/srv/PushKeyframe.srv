@@ -1,4 +1,4 @@
-# One ordered transaction. A candidate for query j becomes available at j + 2.
+# One ordered transaction. Release delay is 2 by default, 0 for past, 1 for strict, 1 or 2 for adaptive.
 std_msgs/Header header
 uint32 index
 float64[4] odom_pose   # x, y, z in m and yaw in rad

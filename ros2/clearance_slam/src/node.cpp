@@ -61,6 +61,19 @@ class GraphNode final : public rclcpp::Node {
     throw std::invalid_argument("solver must be batch or isam2");
   }
 
+  aerial::Verification verification() {
+    const auto mode = setting<std::string>("verification", "fixed");
+    if (mode == "fixed")
+      return aerial::Verification::Fixed;
+    if (mode == "past")
+      return aerial::Verification::Past;
+    if (mode == "strict")
+      return aerial::Verification::Strict;
+    if (mode == "adaptive")
+      return aerial::Verification::Adaptive;
+    throw std::invalid_argument("unknown verification policy");
+  }
+
   uint32_t capacity() {
     const auto n = setting<int64_t>("max_keyframes", 2000);
     if (n < 1 || n > 100000)
@@ -69,7 +82,8 @@ class GraphNode final : public rclcpp::Node {
   }
 
 public:
-  GraphNode() : Node("clearance_graph"), graph_(capacity(), solver()) {
+  GraphNode()
+      : Node("clearance_graph"), graph_(capacity(), solver(), verification()) {
     map_ = setting<std::string>("map_frame", "clearance_map");
     odom_ = setting<std::string>("odom_frame", "clearance_odom");
     for (const auto &name : {map_, odom_})

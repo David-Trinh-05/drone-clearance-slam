@@ -24,7 +24,7 @@ from slam.observability import curvature, spectrum
 from slam.place_index import context_feature, context_match, yaw_deg
 from slam.place_registration import grid_seed
 from slam.ros_keyframe import request
-from slam.temporal_gate import TemporalGate, decisions
+from slam.temporal_gate import PENDING, WINDOWS, TemporalGate, dispatch, verdict
 from slam.transfer_loops import icp, project, yaw
 
 
@@ -87,9 +87,10 @@ def decode(msg):
     )
 
 
-def detect(frames, cutoff, pool):
-    """Only the prefix ending two scans after the query is visible."""
-    j = len(frames) - 3
+def detect(frames, cutoff, pool, policy="fixed"):
+    """Only the received prefix is visible, even for a deferred query."""
+    delay = WINDOWS[policy]
+    j = len(frames) - 1 - delay
     if j < 6 or frames[j].time - frames[0].time < 20:
         return None
     stamps = np.array([f.time for f in frames])
@@ -114,16 +115,19 @@ def detect(frames, cutoff, pool):
     adjacent = AdjacentScans(data, cache)
     gate = TemporalGate(adjacent)
     try:
-        if not adjacent.check(i, j, z).accepted:
+        if not adjacent.check(i, j, z, past=policy == "past").accepted:
             return None
-        votes = gate.check(i, j, z, j + 2, pool=pool)
+        votes = gate.check(i, j, z, j + delay, pool=pool, lookahead=delay)
     finally:
         # The cached bound methods form cycles. Release point arrays immediately.
         gate.surfaces.cache_clear()
         adjacent.neighbours.cache_clear()
         adjacent.center.cache_clear()
         cache.clear()
-    if not decisions(True, votes)["motion"]:
+    decision = verdict(policy, votes)
+    if decision is PENDING:
+        return PENDING
+    if not decision:
         return None
     h, _ = curvature(a.tilt.apply(left), b.tilt.apply(right), z)
     delta = relative(a.odom, b.odom)
@@ -143,6 +147,12 @@ class ScanNode(Node):
         self.pool = (
             ThreadPoolExecutor(max_workers=workers, thread_name_prefix="scan") if workers > 1 else None
         )
+        self.policy = self.declare_parameter(
+            "verification", "fixed", ParameterDescriptor(read_only=True)
+        ).value
+        if self.policy not in WINDOWS:
+            raise ValueError("unknown verification policy")
+        self.pending = False
         self.frames = []
         self.failed = False
         self.client = self.create_client(
@@ -165,7 +175,10 @@ class ScanNode(Node):
                     raise ValueError("non-increasing stamp")
                 rate = abs(np.degrees(wrap(f.odom[3] - prev.odom[3]))) / dt
                 sigma = self.noise["turn_rad" if rate >= self.noise["rate_dps"] else "low_rad"]
-            candidate = detect([*self.frames, f], self.cutoff, self.pool)
+            frames = [*self.frames, f]
+            candidate, pending = dispatch(
+                self.policy, self.pending, lambda mode: detect(frames, self.cutoff, self.pool, mode)
+            )
             req = request(msg.index, f.time, f.odom, sigma, candidate)
             req.header.stamp = msg.cloud.header.stamp
             if not self.client.wait_for_service(timeout_sec=5):
@@ -179,6 +192,7 @@ class ScanNode(Node):
             if not response.success:
                 raise ValueError(response.reason)
             self.frames.append(f)
+            self.pending = pending
             reply.has_candidate = req.has_candidate
             reply.anchor, reply.query = req.candidate.anchor, req.candidate.query
             reply.decision = response.decision

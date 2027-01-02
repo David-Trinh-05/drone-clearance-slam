@@ -75,6 +75,35 @@ def decisions(geometry, votes):
     }
 
 
+WINDOWS = {"past": 0, "strict": 1, "adaptive": 1, "fixed": 2}
+PENDING = object()
+
+
+def verdict(policy, votes):
+    """True, False or an undecided 2-of-3 vote that needs the last scan."""
+    if not votes:
+        return False
+    if tuple(v.offset for v in votes) != OFFSETS[: 2 + WINDOWS[policy]]:
+        raise ValueError("unexpected vote window")
+    count = sum(v.consistent for v in votes)
+    if policy == "adaptive" and count == 2:
+        return PENDING
+    return count >= (2 if policy == "past" else 3)
+
+
+def dispatch(policy, pending, evaluate):
+    """One graph slot per keyframe. Revisit the oldest unresolved query first."""
+    if policy == "adaptive" and pending:
+        previous = evaluate("fixed")
+        if previous is not None:
+            # The slot is occupied. Defer today's query to the next full window.
+            return previous, True
+    current = evaluate(policy)
+    if current is PENDING:
+        return None, True
+    return current, False
+
+
 class TemporalGate:
     """Compare four distinct query scans with the earlier traversal, never using references."""
 
@@ -111,18 +140,20 @@ class TemporalGate:
             return Vote(offset, k, score)
         return Vote(offset, k, score, *cycle(predicted, fit[0]))
 
-    def check(self, i, j, z, available, *, register=True, pool=None):
+    def check(self, i, j, z, available, *, register=True, pool=None, lookahead=2):
         """Call with the last received keyframe. None means pending, () means unavailable."""
         if not 0 <= i < j <= available < len(self.poses):
             raise ValueError("invalid endpoints or observation horizon")
         transform = lift(z, self.adjacent.tilt[i], self.adjacent.tilt[j])
         if j - i < 6 or i < 1:
             return ()
-        if j + 2 > available:
+        if lookahead not in (0, 1, 2):
+            raise ValueError("invalid lookahead")
+        if j + lookahead > available:
             return None if available < len(self.poses) - 1 else ()
         anchors = np.arange(max(0, i - 3), i + 4)
         jobs = []
-        for offset in OFFSETS:
+        for offset in OFFSETS[: 2 + lookahead]:
             q = j + offset
             predicted = self.poses[i] @ transform @ np.linalg.inv(self.poses[j]) @ self.poses[q]
             k = int(anchors[np.argmin(np.linalg.norm(self.poses[anchors, :3, 3] - predicted[:3, 3], axis=1))])

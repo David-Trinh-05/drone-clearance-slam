@@ -61,6 +61,23 @@ Send one [PushScan](clearance_slam/srv/PushScan.srv) request at a time to **/cle
 - The front end splits voxel representatives from reserved returns. It retrieves a Scan Context match at least 20 seconds old, runs grid-seeded ICP and checks neighbouring scans. When frame k arrives, query k − 2 has its full observation window. Any surviving proposal carries the estimated transform, curvature-derived weights and reserved height statistics. The frontend selects the yaw noise from the original KITTI calibration.
 - The scan node ends each successful transaction by caching that keyframe. A malformed request returns a reason and can be corrected at the same index. If a graph response is lost, the scan node blocks further requests because the graph might already have committed. Restart both nodes for a fresh scan session. Avoid direct graph writes or resets during a scan session.
 
+## Choose a verification window
+
+Start both nodes with the same read-only **verification** parameter. The [comparison](../results/ros2/early/) explains the measured trade-offs.
+
+~~~bash
+ros2 launch clearance_slam scans.launch.xml verification:=adaptive workers:=4
+~~~
+
+| Mode | Release frame for query j | Required motion votes |
+|---|---|---|
+| fixed (default) | j + 2 | At least three of four |
+| past | j | Both previous scans, with a past-only query map |
+| strict | j + 1 | All three available scans |
+| adaptive | j + 1 or j + 2 | Three votes, with a fourth check if needed |
+
+The graph accepts one proposal per frame and requires strictly increasing query indices. With adaptive verification, an older deferred proposal has priority. If it occupies the slot, the newer query waits for its full window. The graph measures support expiry from the actual release stamp. No extra keyframes are synthesized at shutdown. Use the default mode to reproduce the original benchmarks and the graph demo.
+
 ## Use the graph alone
 
 The [PushKeyframe](clearance_slam/srv/PushKeyframe.srv) service at **/clearance_graph/push** takes a stamped gravity-aligned xyz+yaw state in odometry coordinates, the incoming yaw standard deviation in radians and at most one [candidate](clearance_slam/msg/LoopCandidate.msg). Use metres, radians and row-major dimensionless 4×4 information. The relative transform maps the query into its anchor frame. A missing height vote uses zero counts and sectors.
