@@ -1,6 +1,6 @@
 # From LiDAR returns to graph decisions
 
-[Timing and iSAM2](performance/) · [Build the ROS 2 package](../../ros2/) · [Graph replay](replay.csv) · [Scan replay](sbs_01.csv) · [Reference experiment](../../docs/adaptive.md)
+[Paced replay and decision age](latency/) · [Timing and iSAM2](performance/) · [Build the ROS 2 package](../../ros2/) · [Graph replay](replay.csv) · [Scan replay](sbs_01.csv) · [Reference experiment](../../docs/adaptive.md)
 
 ## Did the port change any loop decisions?
 
@@ -27,7 +27,7 @@ python3 -m slam.ros_replay results_local/short.csv --names nya_01 sbs_01 --cases
 
 A separate [two-node replay](../../slam/ros_sweeps.py) sends body-frame PointCloud2 and estimated Odometry through the scan service on the original sbs_01. The input contains 3,300,252 returns from 331 keyframes. The deskew stage had continuous motion coverage for 322 sweeps. The other nine used uncompensated points, following the earlier experiment. The Python node recovered all **205 candidate pairs in order**. The C++ graph admitted **zero** on this unmodified recording, matching the baseline. RMSE was 8.90 cm over 267 keyframes with Leica coverage after rigid alignment.
 
-This flight checks candidate reconstruction and rejection. The [synthetic room test](../../ros2/clearance_slam/test/transport.py) exercises successful insertion from point clouds with injected horizontal drift. The [demo](../../ros2/clearance_slam/scripts/demo.py) exercises a vertical insertion directly. The full scan test uses the saved FAST-LIO2 trajectory. Timing guarantees, robustness to arbitrary sensor faults and operation on flight hardware remain open.
+The unmodified flight checks candidate reconstruction and rejection. In a [paced replay with a 50 cm upward odometry ramp](latency/), the two nodes also reproduced the 12 expected vertical insertions from actual point clouds. The [synthetic room test](../../ros2/clearance_slam/test/transport.py) exercises successful insertion from point clouds with injected horizontal drift. The [demo](../../ros2/clearance_slam/scripts/demo.py) exercises a vertical insertion directly. The full scan test uses the saved FAST-LIO2 trajectory. Timing guarantees, robustness to arbitrary sensor faults and operation on flight hardware remain open.
 
 ### Reproduce the scan test
 

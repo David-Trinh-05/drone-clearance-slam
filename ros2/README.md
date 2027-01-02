@@ -2,7 +2,7 @@
 
 This package turns the [height verification experiment](../docs/adaptive.md) into a pair of ROS 2 nodes. The Python node finds places, aligns LiDAR scans and checks neighbouring observations. The C++17 node decides which constraints enter GTSAM, solves the current graph and emits a bounded correction. Either a scan client or an existing front end can drive the graph.
 
-[Latency and memory](../results/ros2/performance/) · [Replay results](../results/ros2/) · [C++ core](clearance_slam/src/backend.cpp) · [Solver](clearance_slam/src/solve.cpp) · [Scan node](clearance_slam/scripts/scan_node.py) · [Tests](clearance_slam/test/)
+[Decision age and backlog](../results/ros2/latency/) · [Latency and memory](../results/ros2/performance/) · [Replay results](../results/ros2/) · [C++ core](clearance_slam/src/backend.cpp) · [Solver](clearance_slam/src/solve.cpp) · [Scan node](clearance_slam/scripts/scan_node.py) · [Tests](clearance_slam/test/)
 
 ~~~mermaid
 flowchart LR

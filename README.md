@@ -16,6 +16,8 @@ A Python node accepts synchronized LiDAR keyframes and odometry. A C++17 node ve
 
 **[ROS 2 latency and memory](results/ros2/performance/)** I added incremental iSAM2 updates and parallelized four neighbouring scan registrations. On the local graph service, P95 latency for loop insertions fell from **25.64 to 8.29 ms**. Requests without an insertion rose from **0.58 to 0.96 ms**. [Compare the distributions](media/performance.png) · [Choose a configuration](ros2/#choose-a-solver-and-worker-count)
 
+**[How old is a loop decision?](results/ros2/latency/)** At recorded speed on SBS 01, the verifier waited for two more keyframes before checking each proposal. P95 decision age was **3.22 s** from scheduled query to reply. At 8× playback, up to 85 later frames were already due when a reply arrived. [Compare the three speeds](media/decision-age.png)
+
 ## Architecture
 
 ```mermaid

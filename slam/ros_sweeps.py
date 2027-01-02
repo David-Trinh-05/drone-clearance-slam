@@ -18,8 +18,10 @@ from slam.adaptive_front import ARCHIVE
 from slam.cross_data import graph
 from slam.cross_study import position_errors
 from slam.deskew import Motion
+from slam.height_front import profile as drift_profile
 from slam.robust_report import rows, write
 from slam.ros_metrics import counters, process_id
+from slam.ros_pacing import schedule, wait_until
 from slam.ros_replay import vector
 
 
@@ -44,7 +46,7 @@ def message(k, stamp, points, pose):
     return req
 
 
-def play(node, sweep_path, out, launcher, timings=None):
+def play(node, sweep_path, out, launcher, timings=None, *, rate=None, timeline=None, case="recorded"):
     client = node.create_client(PushScan, "clearance_scans/push")
     if not client.wait_for_service(timeout_sec=20):
         raise TimeoutError("scan service unavailable")
@@ -55,12 +57,23 @@ def play(node, sweep_path, out, launcher, timings=None):
     if not np.array_equal(track["stamps"], sweeps["stamps"]):
         raise ValueError("different scan timeline")
     motion = Motion(np.loadtxt("results/odometry/sbs_01.csv", delimiter=",", skiprows=1))
+    poses = track["poses"].copy()
+    if case == "vertical":
+        # Perturb only the odometry sent to the nodes, after motion compensation.
+        poses[:, 2, 3] = drift_profile(graph(track), case)[:, 2]
     log, output, profile = [], [], []
     if timings:
         folder = Path(get_package_prefix("clearance_slam")) / "lib/clearance_slam"
         pid = process_id(launcher, folder / "scan_node")
         initial = counters(pid)
+    trace = []
+    if rate is not None:
+        offsets = schedule(track["stamps"], rate)
+        epoch = perf_counter_ns()
     for k, stamp in enumerate(track["stamps"]):
+        if rate is not None:
+            due = int(offsets[k])
+            begin = wait_until(epoch + due)
         span = slice(*sweeps["start"][k : k + 2])
         xyz, stats = motion.compensate(
             sweeps["xyz"][span].astype(float) + sweeps["lever"],
@@ -69,11 +82,12 @@ def play(node, sweep_path, out, launcher, timings=None):
             stamp,
             full_cloud=True,
         )
-        req = message(k, stamp, xyz, track["poses"][k])
+        req = message(k, stamp, xyz, poses[k])
         start = perf_counter_ns()
         future = client.call_async(req)
         rclpy.spin_until_future_complete(node, future, timeout_sec=60)
-        elapsed = (perf_counter_ns() - start) / 1e6
+        end = perf_counter_ns()
+        elapsed = (end - start) / 1e6
         if not future.done():
             raise TimeoutError(k)
         res = future.result()
@@ -94,6 +108,17 @@ def play(node, sweep_path, out, launcher, timings=None):
                 "loops": res.loop_count,
             }
         )
+        if rate is not None:
+            trace.append(
+                dict(
+                    log[-1],
+                    rate=rate,
+                    due_ns=due,
+                    begin_ns=begin - epoch,
+                    send_ns=start - epoch,
+                    end_ns=end - epoch,
+                )
+            )
         if timings:
             metrics = counters(pid)
             metrics["cpu_s"] -= initial["cpu_s"]
@@ -108,7 +133,7 @@ def play(node, sweep_path, out, launcher, timings=None):
     expected = [
         (int(r["i"]), int(r["j"]))
         for r in rows(ARCHIVE / "events.csv")
-        if r["name"] == "sbs_01" and r["case"] == "recorded"
+        if r["name"] == "sbs_01" and r["case"] == case
     ]
     found = [(r["anchor"], r["query"]) for r in log if r["anchor"] != ""]
     errors = position_errors("sbs_01", np.array(output), graph(track), track)
@@ -130,14 +155,18 @@ def play(node, sweep_path, out, launcher, timings=None):
     score = next(
         r
         for r in rows(ARCHIVE / "scores.csv")
-        if (r["name"], r["case"], r["policy"]) == ("sbs_01", "recorded", "adaptive")
+        if (r["name"], r["case"], r["policy"]) == ("sbs_01", case, "adaptive")
     )
     if (
         found != expected
         or log[-1]["loops"] != int(score["inserted"])
+        or not np.isfinite(rmse)
         or abs(rmse - float(score["rmse_m"])) > 1e-6
     ):
         raise ValueError("scan replay differs from archived proposals or score")
+    if timeline is not None:
+        timeline.parent.mkdir(parents=True, exist_ok=True)
+        write(timeline, trace)
 
 
 def main():
@@ -145,8 +174,23 @@ def main():
     parser.add_argument("sweeps", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--timings", type=Path)
+    parser.add_argument(
+        "--case",
+        choices=("recorded", "vertical"),
+        default="recorded",
+        help="use recorded odometry or add a 50 cm vertical ramp",
+    )
+    parser.add_argument("--rate", type=float, help="pace against recorded scan stamps at this multiple")
+    parser.add_argument("--timeline", type=Path, help="save scheduled and observed offsets in ns")
     parser.add_argument("--workers", type=int, choices=(1, 2, 3, 4))
     args = parser.parse_args()
+    if (args.rate is None) != (args.timeline is None):
+        parser.error("--rate and --timeline must be used together")
+    if args.rate is not None and (not np.isfinite(args.rate) or args.rate <= 0):
+        parser.error("--rate must be finite and positive")
+    outputs = [p.resolve() for p in (args.output, args.timings, args.timeline) if p is not None]
+    if len(set(outputs)) != len(outputs) or args.sweeps.resolve() in outputs:
+        parser.error("input and output files must be distinct")
     launch_args = [f"workers:={args.workers}"] if args.workers else []
     ns = f"scans_{os.getpid()}"
     proc = subprocess.Popen(
@@ -157,7 +201,16 @@ def main():
         rclpy.init(args=[])
         node = rclpy.create_node("scan_client", namespace=ns)
         try:
-            play(node, args.sweeps, args.output, proc.pid, args.timings)
+            play(
+                node,
+                args.sweeps,
+                args.output,
+                proc.pid,
+                args.timings,
+                rate=args.rate,
+                timeline=args.timeline,
+                case=args.case,
+            )
         finally:
             node.destroy_node()
             rclpy.try_shutdown()
